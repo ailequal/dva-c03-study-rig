@@ -22,6 +22,8 @@ export const layout = {
   theoryIndex: `${theory}/README.md`,
   /** Study paths: ordered lists of theory files. */
   paths: "content/paths",
+  /** The generated study path that follows the outline. */
+  outlinePath: "content/paths/outline.md",
   /** Ordering puzzles. The file is optional. */
   puzzles: `${exercises}/ordering.md`,
   /** Find-the-bug snippets. The file is optional. */
@@ -38,6 +40,11 @@ export const layout = {
   coverage: `${questions}/coverage.md`,
   /** Folders and files whose Markdown the checks read. */
   markdownRoots: ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "docs", "content"],
+  /**
+   * The starting files that the scaffolding commands copy. This folder is in
+   * the repository root, also when the content root is another folder.
+   */
+  templates: "templates",
 } as const;
 
 /** The prefix that a Topic link in a question bank must start with. */

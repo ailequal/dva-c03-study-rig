@@ -48,6 +48,7 @@ const CertificationInput = Schema.Struct({
   vendor: Schema.optionalKey(Schema.String),
   app_title: Schema.optionalKey(Schema.String),
   content_version: Schema.optionalKey(Schema.String),
+  draft: Schema.optionalKey(Schema.Boolean),
   outline: Schema.Struct({
     levels: Schema.Array(LevelInput),
     tile_level: Schema.optionalKey(Schema.Int),
@@ -138,6 +139,12 @@ export interface Certification {
   /** The title in the header and the browser tab. */
   readonly appTitle: string;
   readonly contentVersion: string | null;
+  /**
+   * True while the content is being written. The checks then report an outline
+   * item without a theory file, and a question bank without questions, as
+   * reminders and not as problems.
+   */
+  readonly draft: boolean;
   /** One to four levels, the first one first. */
   readonly levels: ReadonlyArray<OutlineLevel>;
   /** The level whose items are the tiles of the home page, counted from 1. */
@@ -344,6 +351,7 @@ export const parseCertification = (
     vendor: input.vendor ?? null,
     appTitle: input.app_title ?? DEFAULT_APP_TITLE,
     contentVersion: input.content_version ?? null,
+    draft: input.draft ?? false,
     levels,
     tileLevel,
     exam: {

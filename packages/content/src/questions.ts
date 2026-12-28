@@ -294,6 +294,8 @@ export const parseBank = (
     readonly bank: BankDefinition;
     readonly outline: OutlineIndex;
     readonly fileExists: (path: string) => boolean;
+    /** A bank without questions is not a problem. For a certification still in draft. */
+    readonly allowEmpty?: boolean;
   },
 ): { readonly questions: ReadonlyArray<Question>; readonly problems: ReadonlyArray<Problem> } => {
   const { bank } = context;
@@ -331,7 +333,7 @@ export const parseBank = (
       questions.push(parsed.question);
     }
   }
-  if (questions.length === 0) {
+  if (questions.length === 0 && !(context.allowEmpty === true && problems.length === 0)) {
     problems.push(problem(bank.file, "no questions found"));
   }
   return { questions, problems };

@@ -34,7 +34,7 @@ export class CertificationMissing extends Schema.TaggedError<CertificationMissin
   { path: Schema.String },
 ) {
   override get [CliError.userMessage](): string {
-    return `${this.path} not found. Describe the exam in this file first, see docs/create-a-certification.md.`;
+    return `${this.path} not found. Run 'just init' to create it, then describe your exam in it. See docs/create-a-certification.md.`;
   }
 }
 
@@ -274,7 +274,7 @@ export const loadMatchingSets = Effect.fn("loadMatchingSets")(function* (
 
 /** Reads the question banks. A missing optional bank is skipped without a problem. */
 export const loadBanks = Effect.fn("loadBanks")(function* (
-  certification: Pick<Certification, "banks">,
+  certification: Pick<Certification, "banks"> & Partial<Pick<Certification, "draft">>,
   outline: OutlineIndex,
 ) {
   const repository = yield* ContentRepository;
@@ -288,7 +288,12 @@ export const loadBanks = Effect.fn("loadBanks")(function* (
       }
       continue;
     }
-    const parsed = parseBank(yield* repository.read(bank.file), { bank, outline, fileExists });
+    const parsed = parseBank(yield* repository.read(bank.file), {
+      bank,
+      outline,
+      fileExists,
+      allowEmpty: certification.draft === true,
+    });
     banks.push({ bank, questions: parsed.questions });
     problems.push(...parsed.problems);
   }

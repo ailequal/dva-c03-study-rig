@@ -3,14 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   INDEX_END,
   INDEX_START,
+  OTHER_TOPICS,
   SHEETS,
+  buildOutlinePath,
   buildSheet,
   buildTheoryIndex,
+  compareOutlineIds,
   demoteHeadings,
   rewriteLinks,
 } from "../src/generate.ts";
 import { parseTheoryFile } from "../src/theory.ts";
-import { CERTIFICATION } from "./helpers.ts";
+import { parsePathFile } from "../src/paths.ts";
+import { CERTIFICATION, OUTLINE } from "./helpers.ts";
 import { THEORY_PATH, theoryText } from "./theory.test.ts";
 
 describe("rewriteLinks", () => {
@@ -115,5 +119,71 @@ describe("buildTheoryIndex", () => {
 
   it("reports a README without markers", () => {
     expect(buildTheoryIndex("# Theory\n", [file], options)._tag).toBe("NoMarkers");
+  });
+});
+
+describe("compareOutlineIds", () => {
+  it("orders IDs by their numbers, an item before the items below it", () => {
+    expect(["2.10", "10", "2", "2.9", "1.1.2", "2.1"].toSorted(compareOutlineIds)).toEqual([
+      "1.1.2",
+      "2",
+      "2.1",
+      "2.9",
+      "2.10",
+      "10",
+    ]);
+  });
+});
+
+/** A theory file with its key, such as `basics/commits`, and the outline IDs it covers. */
+const topicFile = (key: string, title: string, outline: string) =>
+  parseTheoryFile(
+    `content/theory/${key}.md`,
+    theoryText()
+      .replace("title: Commits", `title: ${title}`)
+      .replace("category: basics", `category: ${key.split("/")[0] ?? ""}`)
+      .replace('["1.1.1", "1.1.2"]', outline),
+  )!;
+
+describe("buildOutlinePath", () => {
+  const options = {
+    theoryDir: "content/theory",
+    pathsDir: "content/paths",
+    outlineFile: "content/exam/outline.md",
+    generator: "npm run content",
+  };
+  const files = [
+    topicFile("branching/remotes", "Remotes", '["2.1.1"]'),
+    topicFile("basics/restore", "Restore", '["1.1.2", "2.1.1"]'),
+    topicFile("basics/glossary", "Glossary", "[]"),
+    topicFile("basics/commits", "Commits", '["1.1.1"]'),
+  ];
+
+  it("lists every theory file once, in the stage of the first outline item it covers", () => {
+    const text = buildOutlinePath(OUTLINE.outline, files, options) ?? "";
+    const parsed = parsePathFile(
+      "content/paths/outline.md",
+      text,
+      new Set(files.map((file) => file.key)),
+    );
+    expect(parsed.problems).toEqual([]);
+    expect(
+      parsed.studyPath?.stages.map((stage) => [stage.title, stage.topics.map((t) => t.key)]),
+    ).toEqual([
+      ["Domain 1: Everyday work", ["basics/commits", "basics/restore"]],
+      ["Domain 2: Collaboration", ["branching/remotes"]],
+      [OTHER_TOPICS, ["basics/glossary"]],
+    ]);
+    expect(text).toContain("[the outline](../exam/outline.md)");
+  });
+
+  it("leaves out a stage without a theory file", () => {
+    const text = buildOutlinePath(OUTLINE.outline, files.slice(0, 1), options) ?? "";
+    expect(text).not.toContain("Domain 1");
+    expect(text).toContain("## Domain 2: Collaboration");
+  });
+
+  it("gives nothing without a theory file", () => {
+    expect(buildOutlinePath(OUTLINE.outline, [], options)).toBeUndefined();
   });
 });

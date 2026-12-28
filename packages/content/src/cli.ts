@@ -28,7 +28,10 @@ import {
   checkQuestionsCommand,
   exportJson,
   ids,
+  init,
   links,
+  newBank,
+  newTopic,
   recheck,
   show,
   stats,
@@ -102,6 +105,40 @@ const content = Command.make("content").pipe(
         "List the theory files by the date they are due for a recheck against the primary source.",
       ),
     ),
+    Command.make("init", {}, () => init).pipe(
+      Command.withDescription(
+        "Create the starting files of a kit that are missing. Existing files stay as they are.",
+      ),
+    ),
+    Command.make(
+      "new-topic",
+      {
+        key: Argument.String("topic").pipe(
+          Argument.withDescription("<category>/<name>, such as branching/merge"),
+        ),
+        title: Argument.String("title").pipe(
+          Argument.withDescription("The title of the topic. Made from the name when left out"),
+          Argument.optional,
+        ),
+      },
+      ({ key, title }) => newTopic(key, title),
+    ).pipe(Command.withDescription("Create a theory file from the template.")),
+    Command.make(
+      "new-bank",
+      {
+        prefix: Argument.String("prefix").pipe(
+          Argument.withDescription("The prefix of the question IDs, such as X for X-001"),
+        ),
+        file: Argument.String("file").pipe(
+          Argument.withDescription("The file name in content/questions, such as extra.md"),
+        ),
+        title: Argument.String("title").pipe(
+          Argument.withDescription("The title of the bank. Made from the file name when left out"),
+          Argument.optional,
+        ),
+      },
+      ({ prefix, file, title }) => newBank(prefix, file, title),
+    ).pipe(Command.withDescription("Create a question bank and add it to the certification file.")),
     Command.make("links", {}, () => links).pipe(
       Command.withDescription(
         "Fetch every reference URL of the question banks and the exercises, and report dead links.",
@@ -133,6 +170,7 @@ content.pipe(
     CertificationError: setFailureExitCode,
     OutlineError: setFailureExitCode,
     FormatError: setFailureExitCode,
+    ScaffoldError: setFailureExitCode,
   }),
   Effect.provide(services),
   NodeRuntime.runMain,

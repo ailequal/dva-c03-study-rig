@@ -110,7 +110,7 @@ deps-check: ensure-deps
 
 # Run every check: content, lint, formatting, types, and unit tests
 [group('check')]
-check: check-docs check-questions check-sample lint format-check typecheck test
+check: ensure-deps check-docs check-questions check-sample lint format-check typecheck test
 
 # Regenerate the generated content, then run every check
 [group('check')]
@@ -153,6 +153,21 @@ format:
 format-md +paths:
     {{ tools }} npx oxfmt {{ paths }}
 
+# Create the starting files of your certification in content/. Files that exist stay as they are
+[group('content')]
+init: ensure-deps
+    {{ content }} init
+
+# Create a theory file from the template, for example `just new-topic networking/dns "DNS records"`
+[group('content')]
+new-topic topic title="": ensure-deps
+    {{ content }} new-topic {{ quote(topic) }} {{ if title == "" { "" } else { quote(title) } }}
+
+# Create a question bank and add it to the certification file, for example `just new-bank X extra.md "Extra questions"`
+[group('content')]
+new-bank prefix file title="": ensure-deps
+    {{ content }} new-bank {{ quote(prefix) }} {{ quote(file) }} {{ if title == "" { "" } else { quote(title) } }}
+
 # Check the docs: structure, links, theory frontmatter, outline coverage
 [group('content')]
 check-docs:
@@ -178,12 +193,12 @@ sample-build:
 check-links:
     {{ content }} links
 
-# Regenerate every generated content file: cheatsheets, theory index, question coverage
+# Regenerate every generated content file: cheatsheets, theory index, outline path, question coverage
 [group('content')]
-content-build:
+content-build: ensure-deps
     {{ content }} build
 
-# Regenerate the cheatsheets and the theory index from the theory files
+# Regenerate the cheatsheets, the theory index, and the path in outline order from the theory files
 [group('content')]
 build-docs:
     {{ content }} build-docs

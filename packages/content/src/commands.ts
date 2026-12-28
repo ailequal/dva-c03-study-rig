@@ -1,16 +1,24 @@
 /**
  * The content commands as Effect programs. The CLI wires them to arguments.
  */
-import { Clock, Console, Effect, Schema } from "effect";
+import { Clock, Console, Effect, FileSystem, Option, Path, Schema } from "effect";
 import { CliError } from "effect/cli";
 
 import { buildCards, countByType } from "./cards.ts";
+import { parseCertification } from "./certification.ts";
 import { checkMarkdownFile, checkTheoryFile } from "./checks.ts";
 import { Formatter } from "./formatter.ts";
-import { SHEETS, buildSheet, buildTheoryIndex } from "./generate.ts";
+import {
+  GENERATED_MARK,
+  SHEETS,
+  buildOutlinePath,
+  buildSheet,
+  buildTheoryIndex,
+} from "./generate.ts";
 import { generatorCommand, layout } from "./layout.ts";
 import { checkReferenceLinks } from "./links.ts";
 import {
+  CertificationError,
   existsIn,
   isTheoryFile,
   loadBanks,
@@ -28,7 +36,17 @@ import { formatProblem } from "./problem.ts";
 import { matchesSelector, splitBlocks } from "./questions.ts";
 import type { QuestionBlock } from "./questions.ts";
 import { allQuestions, buildCoverage, formatCategories, formatStats } from "./reports.ts";
-import { ContentRepository } from "./repository.ts";
+import { ContentReadError, ContentRepository, repositoryRoot } from "./repository.ts";
+import {
+  BANK_TEMPLATE,
+  STARTING_FILES,
+  TOPIC_TEMPLATE,
+  addBank,
+  bankText,
+  parseTopicKey,
+  titleFromSlug,
+  topicText,
+} from "./scaffold.ts";
 import { recheckOf } from "./theory.ts";
 import type { TheoryFile } from "./theory.ts";
 
@@ -48,6 +66,15 @@ export class QuestionNotFound extends Schema.TaggedError<QuestionNotFound>()("Qu
 }) {
   override get [CliError.userMessage](): string {
     return `No question with ID ${this.id}`;
+  }
+}
+
+/** A scaffolding command cannot create what was asked. */
+export class ScaffoldError extends Schema.TaggedError<ScaffoldError>()("ScaffoldError", {
+  reason: Schema.String,
+}) {
+  override get [CliError.userMessage](): string {
+    return this.reason;
   }
 }
 
@@ -125,18 +152,24 @@ export const checkDocs = Effect.fn("checkDocs")(function* () {
   const studyPaths = yield* loadPaths(theory);
   problems.push(...studyPaths.problems);
   yield* printProblems(problems);
+  const itemLabel = objectiveLevel?.label ?? "item";
+  // In a draft, an item without theory is work still to do, not a problem.
+  const missing = certification.draft ? [] : uncovered;
   yield* Effect.forEach(
-    uncovered,
+    missing,
     (objective) =>
-      Console.log(
-        `${layout.outline}: ${objectiveLevel?.label ?? "item"} ${objective.id} is covered by no theory file`,
-      ),
+      Console.log(`${layout.outline}: ${itemLabel} ${objective.id} is covered by no theory file`),
     { discard: true },
   );
-  const total = problems.length + uncovered.length;
+  const total = problems.length + missing.length;
   yield* Console.log(
     `${plural(theoryFiles, "theory file")}, ${plural(studyPaths.paths.length, "study path")}, ${levelCount(outline.outline.objectives.length, objectiveLevel)}, ${plural(total, "problem")}`,
   );
+  if (certification.draft && uncovered.length > 0) {
+    yield* Console.log(
+      `Draft: ${levelCount(uncovered.length, objectiveLevel)} of ${outline.outline.objectives.length} without a theory file yet (${uncovered.map((objective) => objective.id).join(", ")}). Set draft to false in ${layout.certification} when the content is complete.`,
+    );
+  }
   // A file due for a recheck is a reminder, not a problem: the check still passes.
   const due = rechecks(theory, day, certification.recheckDays).filter((entry) => entry.due);
   if (due.length > 0) {
@@ -240,6 +273,28 @@ export const buildDocs = Effect.gen(function* () {
     )
   ) {
     written.push(layout.theoryIndex);
+  }
+  // The path in outline order is generated too, unless the author wrote that file by hand.
+  const paths = yield* repository.paths;
+  const ownPath =
+    paths.has(layout.outlinePath) &&
+    !(yield* repository.read(layout.outlinePath)).includes(GENERATED_MARK);
+  const outlinePath = ownPath
+    ? undefined
+    : buildOutlinePath(outline.outline, files, {
+        theoryDir: layout.theory,
+        pathsDir: layout.paths,
+        outlineFile: layout.outline,
+        generator: generatorCommand,
+      });
+  if (
+    outlinePath !== undefined &&
+    (yield* repository.write(
+      layout.outlinePath,
+      yield* formatter.format(layout.outlinePath, outlinePath),
+    ))
+  ) {
+    written.push(layout.outlinePath);
   }
   yield* Console.log(
     `${plural(files.length, "theory file")} processed, ${plural(written.length, "file")} changed`,
@@ -356,5 +411,170 @@ export const recheck = Effect.gen(function* () {
     due === 0
       ? `${plural(entries.length, "theory file")}, none due for a recheck.`
       : `${plural(entries.length, "theory file")}, ${due} due for a recheck. Check each fact against ${certification.primarySource}, then set last_verified to the day of the check.`,
+  );
+});
+
+/** Reads a file of the templates folder, which is in the repository root. */
+const readTemplate = (name: string) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    return yield* fs
+      .readFileString(path.join(repositoryRoot, layout.templates, name))
+      .pipe(
+        Effect.mapError(
+          (error) =>
+            new ContentReadError({ path: `${layout.templates}/${name}`, reason: error.message }),
+        ),
+      );
+  });
+
+/** Writes a new file, formatted like every other file of the repository. */
+const createFile = (path: string, text: string) =>
+  Effect.gen(function* () {
+    const repository = yield* ContentRepository;
+    const formatter = yield* Formatter;
+    yield* repository.write(path, yield* formatter.format(path, text));
+    yield* Console.log(`created ${path}`);
+  });
+
+/**
+ * Creates the starting files of a kit that are missing: the certification
+ * file, the outline, the pages for the author to fill in, and the file of
+ * every required question bank. It never changes a file that exists, so it is
+ * safe to run again, for example after a new bank was added by hand.
+ */
+export const init = Effect.gen(function* () {
+  const repository = yield* ContentRepository;
+  const existing = yield* repository.paths;
+  let created = 0;
+  let kept = 0;
+  for (const path of STARTING_FILES) {
+    if (existing.has(path)) {
+      kept += 1;
+    } else {
+      yield* createFile(path, yield* readTemplate(path));
+      created += 1;
+    }
+  }
+  // The certification is read from the file, which this run may have created.
+  const parsed = parseCertification(yield* repository.read(layout.certification), {
+    questionsDir: layout.questions,
+  });
+  if (parsed.certification === undefined || parsed.problems.length > 0) {
+    return yield* new CertificationError({
+      path: layout.certification,
+      problems: parsed.problems,
+    });
+  }
+  for (const bank of parsed.certification.banks) {
+    if (existing.has(bank.file)) {
+      kept += 1;
+    } else if (bank.required) {
+      yield* createFile(
+        bank.file,
+        bankText(yield* readTemplate(BANK_TEMPLATE), { title: bank.title, prefix: bank.prefix }),
+      );
+      created += 1;
+    }
+  }
+  if (created === 0) {
+    return yield* Console.log(
+      `Nothing to create: the ${plural(kept, "starting file")} of this kit exist. No file was changed.`,
+    );
+  }
+  const theoryIndex = layout.theoryIndex.slice(0, -"README.md".length);
+  return yield* Console.log(
+    [
+      `${plural(created, "file")} created, ${plural(kept, "existing file")} kept.`,
+      "Next:",
+      `  1. Describe your exam in ${layout.certification}.`,
+      `  2. Write its outline in ${layout.outline}.`,
+      `  3. Add a theory file with 'just new-topic <category>/<name>'. It goes to ${theoryIndex}.`,
+      `  4. Write questions in ${parsed.certification.banks[0]?.file ?? layout.questions}.`,
+      "  5. Run 'just content-build' and 'just check', then 'just up'.",
+    ].join("\n"),
+  );
+});
+
+/** Creates a theory file from the template, for example `new-topic branching/merge`. */
+export const newTopic = Effect.fn("newTopic")(function* (
+  key: string,
+  title: Option.Option<string>,
+) {
+  const repository = yield* ContentRepository;
+  const certification = yield* loadCertification();
+  const topic = parseTopicKey(key);
+  if (topic === undefined) {
+    return yield* new ScaffoldError({
+      reason: `'${key}' is not <category>/<name>, in lower case letters, digits, and hyphens. For example: ${certification.categories[0]?.id ?? "general"}/my-topic`,
+    });
+  }
+  if (!certification.categories.some((category) => category.id === topic.category)) {
+    return yield* new ScaffoldError({
+      reason: `'${topic.category}' is not a category of ${layout.certification}. The categories are: ${certification.categories.map((category) => category.id).join(", ")}. Add it to theory.categories first.`,
+    });
+  }
+  const path = `${layout.theory}/${topic.category}/${topic.name}.md`;
+  if ((yield* repository.paths).has(path)) {
+    return yield* new ScaffoldError({ reason: `${path} exists already. It was not changed.` });
+  }
+  const text = topicText(
+    yield* readTemplate(TOPIC_TEMPLATE),
+    {
+      title: Option.getOrElse(title, () => titleFromSlug(topic.name)),
+      category: topic.category,
+      date: yield* today,
+    },
+    certification,
+  );
+  yield* createFile(path, text);
+  return yield* Console.log(
+    [
+      "Next:",
+      "  1. Write the sections of the file. The comments in it say what each one holds.",
+      `  2. List the IDs of the outline items it covers in its 'outline' key. They are in ${layout.outline}.`,
+      "  3. Run 'just content-build' and 'just check'.",
+    ].join("\n"),
+  );
+});
+
+/**
+ * Creates a question bank and adds it to the certification file, for example
+ * `new-bank X extra.md "Extra questions"`.
+ */
+export const newBank = Effect.fn("newBank")(function* (
+  prefix: string,
+  file: string,
+  title: Option.Option<string>,
+) {
+  const repository = yield* ContentRepository;
+  // A certification with problems is reported before anything is added to it.
+  yield* loadCertification();
+  const name = file.endsWith(".md") ? file : `${file}.md`;
+  const path = `${layout.questions}/${name}`;
+  if ((yield* repository.paths).has(path)) {
+    return yield* new ScaffoldError({ reason: `${path} exists already. It was not changed.` });
+  }
+  const bank = { prefix, file: name, title: Option.getOrElse(title, () => titleFromSlug(name)) };
+  const text = addBank(yield* repository.read(layout.certification), bank);
+  if (text === undefined) {
+    return yield* new ScaffoldError({ reason: `${layout.certification} has no list of banks.` });
+  }
+  const { problems } = parseCertification(text, { questionsDir: layout.questions });
+  if (problems.length > 0) {
+    return yield* new ScaffoldError({
+      reason: `The bank was not added: ${problems.join("; ")}.`,
+    });
+  }
+  const formatter = yield* Formatter;
+  yield* repository.write(
+    layout.certification,
+    yield* formatter.format(layout.certification, text),
+  );
+  yield* Console.log(`added bank ${prefix} to ${layout.certification}`);
+  yield* createFile(path, bankText(yield* readTemplate(BANK_TEMPLATE), bank));
+  return yield* Console.log(
+    `Next: write questions in ${path}, with the IDs ${prefix}-001, ${prefix}-002, and so on. Then run 'just check'.`,
   );
 });

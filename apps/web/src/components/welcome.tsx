@@ -11,19 +11,19 @@ const STEPS: ReadonlyArray<{
     code: "just demo",
   },
   {
-    title: "Describe your exam",
-    text: "Create the starting files, then fill in the certification file and the outline of your exam.",
+    title: "Create the starting files",
+    text: "It writes a certification file, an outline, and an empty question bank to the content folder, all with placeholder values.",
     code: "just init",
   },
   {
-    title: "Check your content",
-    text: "It reports every file that breaks a format rule, with the path and the line.",
-    code: "just check",
+    title: "Describe your exam",
+    text: "Edit content/certification.yaml and content/exam/outline.md. Then add a theory file, and write questions in content/questions.",
+    code: "just new-topic general/my-topic",
   },
   {
-    title: "Start the application again",
-    text: "It builds the application with your content. This page then becomes your home page.",
-    code: "just up",
+    title: "Check, then start again",
+    text: "The check reports every file that breaks a format rule. The second command builds the application with your content, and this page becomes your home page.",
+    code: "just check && just up",
   },
 ];
 
