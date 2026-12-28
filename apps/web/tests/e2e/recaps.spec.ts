@@ -105,5 +105,5 @@ test("a skill row starts a practice quiz on that skill", async ({ page }) => {
 test("the stats page shows the streak and the milestones", async ({ page }) => {
   await open(page, "/stats");
   await expect(page.getByTestId("streaks")).toContainText("Current streak:");
-  await expect(page.getByTestId("milestones")).toContainText(/First quiz session finished, /);
+  await expect(page.getByTestId("milestones")).toContainText(/First session finished, /);
 });

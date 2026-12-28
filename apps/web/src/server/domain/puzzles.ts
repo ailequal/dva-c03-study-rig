@@ -1,6 +1,5 @@
 /**
  * Ordering puzzles: shuffling, checking, and when a puzzle counts as solved.
- *, "Puzzle behavior".
  */
 import { createHash } from "node:crypto";
 

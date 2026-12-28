@@ -16,8 +16,10 @@ export interface LevelWords {
  * words of the outline, the exam simulation, and the parts that are turned on.
  */
 export interface KitInfo {
-  /** False when the content has no certification file yet. The pages then show how to add one. */
+  /** False when the content has no usable certification yet. The pages then show what to do. */
   readonly ready: boolean;
+  /** The problems of the certification file or the outline that stop the content from being used. */
+  readonly problems: ReadonlyArray<string>;
   /** The title in the header and in the browser tab. */
   readonly title: string;
   /** The name of the certification. */
@@ -79,6 +81,7 @@ export class AppInfo extends Context.Service<
       const level = (number: number): LevelWords => outline.levels[number - 1] ?? FALLBACK;
       const info: KitInfo = {
         ready: catalog.ready,
+        problems: catalog.contentProblems,
         title: certification.appTitle,
         name: certification.name,
         code: certification.code,

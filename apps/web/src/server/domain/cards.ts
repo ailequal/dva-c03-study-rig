@@ -1,5 +1,5 @@
 /**
- * Flashcard scheduling..
+ * Flashcard scheduling.
  *
  * A card climbs an interval ladder one step per "knew it" and falls back to the
  * first step on "did not know it". Days are study days as `YYYY-MM-DD`.
@@ -34,7 +34,7 @@ const intervalOf = (step: number): number => LADDER[Math.min(Math.max(step, 1), 
  *
  * A card climbs at most one step per study day: a second "knew it" on the same
  * day keeps the schedule, while "did not know it" still sends the card back to
- * step 1..
+ * step 1.
  */
 export const nextSchedule = (
   current: CardSchedule | undefined,

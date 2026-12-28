@@ -250,14 +250,27 @@ const PLACEHOLDER = [
   "theory: { categories: [{ id: notes, title: Notes }] }",
 ].join("\n");
 
-/** The content of a root without a certification file: nothing to study yet. */
-const emptyContent = () => {
+/** The items that no problem names: an item that breaks a rule is left out of the application. */
+const withoutBroken = <A extends { readonly id: string }>(
+  items: ReadonlyArray<A>,
+  problems: ReadonlyArray<{ readonly subject?: string | undefined }>,
+): ReadonlyArray<A> => {
+  const broken = new Set(problems.map((entry) => entry.subject));
+  return items.filter((item) => !broken.has(item.id));
+};
+
+/**
+ * The content of a root without a certification file, or with one that cannot
+ * be used: nothing to study yet. `problems` holds what must be fixed first.
+ */
+const emptyContent = (problems: ReadonlyArray<string> = []) => {
   const { certification } = parseCertification(PLACEHOLDER, { questionsDir: layout.questions });
   if (certification === undefined) {
     throw new Error("The placeholder certification is not valid.");
   }
   return {
     ready: false as const,
+    problems,
     certification,
     outline: parseOutline("", { levels: certification.levels, tileLevel: 1 }).outline,
     banks: { banks: [], problems: [] },
@@ -275,8 +288,13 @@ export class Catalog extends Context.Service<
   {
     readonly questions: ReadonlyArray<CatalogQuestion>;
     readonly byId: ReadonlyMap<string, CatalogQuestion>;
-    /** False when the content root has no certification file yet. The catalog is then empty. */
+    /**
+     * False when the content root has no certification file yet, or one that
+     * cannot be used. The catalog is then empty.
+     */
     readonly ready: boolean;
+    /** What stops the content from being used, as `file: message`. Empty when there is no file yet. */
+    readonly contentProblems: ReadonlyArray<string>;
     readonly certification: Certification;
     readonly outline: Outline;
     /** The exam simulation of the certification: questions, minutes, pass mark, and the split per domain. */
@@ -334,29 +352,57 @@ export class Catalog extends Context.Service<
         const bugs = yield* loadBugs(certification, outline);
         const quickPickItems = yield* loadQuickPickItems(certification, outline);
         const matchingSets = yield* loadMatchingSets(certification, outline);
+        const none: ReadonlyArray<string> = [];
         return {
           ready: true as const,
+          problems: none,
           certification,
           outline: outline.outline,
-          banks,
+          banks: {
+            problems: banks.problems,
+            banks: banks.banks.map((entry) => ({
+              ...entry,
+              questions: withoutBroken(entry.questions, banks.problems),
+            })),
+          },
           theory,
           studyPaths,
-          puzzles,
-          bugs,
-          quickPickItems,
-          matchingSets,
+          puzzles: { ...puzzles, puzzles: withoutBroken(puzzles.puzzles, puzzles.problems) },
+          bugs: { ...bugs, bugs: withoutBroken(bugs.bugs, bugs.problems) },
+          quickPickItems: {
+            ...quickPickItems,
+            items: withoutBroken(quickPickItems.items, quickPickItems.problems),
+          },
+          matchingSets: {
+            ...matchingSets,
+            sets: withoutBroken(matchingSets.sets, matchingSets.problems),
+          },
         };
       }).pipe(
         Effect.provide(
           ContentRepository.layerAt(config.contentRoot).pipe(Layer.provide(NodeServices.layer)),
         ),
         // Without a certification file the application still starts, with an empty catalog.
-        Effect.catchTag("CertificationMissing", () => Effect.succeed(emptyContent())),
+        // A certification file or an outline that breaks a rule gives the same empty catalog
+        // with the problems, so every page can say what to fix.
+        Effect.catchTags({
+          CertificationMissing: () => Effect.succeed(emptyContent()),
+          CertificationError: (error) =>
+            Effect.succeed(emptyContent(error.problems.map((entry) => `${error.path}: ${entry}`))),
+          OutlineError: (error) =>
+            Effect.succeed(emptyContent(error.problems.map((entry) => `${error.path}: ${entry}`))),
+        }),
         Effect.mapError((error) => new CatalogError({ reason: reasonOf(error) })),
       );
+      if (loaded.problems.length > 0) {
+        yield* Effect.logError(
+          `The content cannot be used: ${loaded.problems.length} problems. Run just check-content.`,
+          loaded.problems,
+        );
+      }
       if (loaded.banks.problems.length > 0) {
         yield* Effect.logWarning(
-          `The question banks have ${loaded.banks.problems.length} problems. Run just check-questions.`,
+          `The question banks have ${loaded.banks.problems.length} problems. The questions they name are left out. Run just check-questions.`,
           loaded.banks.problems.slice(0, 5).map(formatProblem),
         );
       }
@@ -607,6 +653,7 @@ export class Catalog extends Context.Service<
       const bankTitles = new Map(banks.map((bank) => [bank.prefix, bank.title]));
       return Catalog.of({
         ready: loaded.ready,
+        contentProblems: loaded.problems,
         certification,
         questions,
         byId: new Map(questions.map((question) => [question.id, question])),

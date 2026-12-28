@@ -319,9 +319,9 @@ function QuizSetup() {
               ) : null}
               {mode === "review" ? (
                 <p className="mt-4 text-sm text-muted-foreground" data-testid="review-rule">
-                  Every question you answer comes back on a schedule: after 1, 3, 7, 16, 35, and
-                  then 75 days, one step for each day you answer it correctly. A wrong answer brings
-                  it back the next day. The most overdue questions come first.
+                  Every question you answer comes back on a schedule: after 3, 7, 16, 35, and then
+                  75 days, one step for each day you answer it correctly. A wrong answer brings it
+                  back the next day. The most overdue questions come first.
                 </p>
               ) : null}
             </CardContent>

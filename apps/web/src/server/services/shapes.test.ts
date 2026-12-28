@@ -127,12 +127,34 @@ beforeAll(() => {
   write(
     "flat",
     "content/questions/questions.md",
-    `# Questions\n\n${question("M-001", "1")}${question("M-002", "1")}${question("M-003", "2")}`,
+    // M-004 breaks a rule: it has no Answer field. The application leaves it out.
+    `# Questions\n\n${question("M-001", "1")}${question("M-002", "1")}${question("M-003", "2")}${question("M-004", "2").replace("- **Answer:** A\n", "")}`,
+  );
+  write(
+    "broken",
+    "content/certification.yaml",
+    "id: Broken Exam\nname: Broken\noutline: { levels: [Topic] }\nexam: { questions: 0, minutes: 1, pass_percent: 70 }\nbanks: [{ prefix: Q, file: questions.md, title: Questions }]\ntheory: { categories: [{ id: notes, title: Notes }] }\n",
   );
 });
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
+});
+
+describe("a kit with a certification file that breaks its rules", () => {
+  it.effect("starts with an empty catalog and the problems, so the pages can show them", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog;
+      assert.isFalse(catalog.ready);
+      assert.lengthOf(catalog.questions, 0);
+      const info = yield* AppInfo.use((service) => service.get);
+      assert.isFalse(info.ready);
+      assert.deepStrictEqual(info.problems, [
+        "content/certification.yaml: id 'Broken Exam' must be lower case letters, digits, and single hyphens",
+        "content/certification.yaml: exam.questions must be at least 1",
+      ]);
+    }).pipe(on("broken")),
+  );
 });
 
 describe("a kit without a certification", () => {
@@ -144,6 +166,7 @@ describe("a kit without a certification", () => {
       assert.lengthOf(catalog.outline.domains, 0);
       const info = yield* AppInfo.use((service) => service.get);
       assert.isFalse(info.ready);
+      assert.deepStrictEqual(info.problems, []);
       assert.strictEqual(info.title, "study-rig");
       assert.deepStrictEqual(info.banks, []);
       assert.isFalse(Object.values(info.exercises).some(Boolean));

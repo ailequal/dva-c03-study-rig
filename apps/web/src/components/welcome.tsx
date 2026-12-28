@@ -23,12 +23,47 @@ const STEPS: ReadonlyArray<{
   {
     title: "Check, then start again",
     text: "The check reports every file that breaks a format rule. The second command builds the application with your content, and this page becomes your home page.",
-    code: "just check && just up",
+    code: "just check-content && just up",
   },
 ];
 
-/** Shown on every page while the content has no certification file. */
-export function Welcome({ title }: Readonly<{ title: string }>) {
+/** Shown on every page while the certification file or the outline breaks a rule. */
+function ContentProblems({ problems }: Readonly<{ problems: ReadonlyArray<string> }>) {
+  return (
+    <section className="space-y-6" data-testid="content-problems">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">The content needs a fix</h1>
+        <p className="max-w-prose text-muted-foreground">
+          The application cannot use the content of this kit yet. Nothing is lost: your progress is
+          untouched. Fix what the list names, then check and start again.
+        </p>
+      </div>
+      <ul className="space-y-2 rounded-md border bg-muted/40 p-4 text-sm">
+        {problems.map((problem) => (
+          <li key={problem} className="font-mono break-words">
+            {problem}
+          </li>
+        ))}
+      </ul>
+      <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 text-sm">
+        <code>just check-content && just up</code>
+      </pre>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        The files <code>docs/certification-file.md</code> and <code>docs/content-formats.md</code>{" "}
+        of the kit explain each message.
+      </p>
+    </section>
+  );
+}
+
+/** Shown on every page while the content has no usable certification. */
+export function Welcome({
+  title,
+  problems,
+}: Readonly<{ title: string; problems: ReadonlyArray<string> }>) {
+  if (problems.length > 0) {
+    return <ContentProblems problems={problems} />;
+  }
   return (
     <section className="space-y-6" data-testid="welcome">
       <div className="space-y-2">

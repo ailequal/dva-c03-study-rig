@@ -1,6 +1,5 @@
 /**
  * What goes into a topic or group recap, and when a topic counts as done.
- *.
  */
 import type { QuestionStateName } from "./mastery";
 

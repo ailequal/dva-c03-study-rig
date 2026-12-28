@@ -373,8 +373,8 @@ function Runner() {
       {isExam && questions.length < kit.exam.questions ? (
         <Alert>
           <AlertDescription>
-            This exam has {questions.length} questions instead of {kit.exam.questions}, because some
-            domains do not have enough questions.
+            This exam has {questions.length} questions instead of {kit.exam.questions}, because the
+            question bank does not have enough questions for every part of the outline.
           </AlertDescription>
         </Alert>
       ) : null}

@@ -1,5 +1,5 @@
 /**
- * Progress statistics..
+ * Progress statistics.
  */
 import { daysEndingWith } from "./day";
 import type { AttemptRecord, QuestionProgress } from "./mastery";
@@ -217,5 +217,5 @@ export const mostMissed = (
         ? right.wrong - left.wrong
         : (right.lastAnsweredAt ?? "").localeCompare(left.lastAnsweredAt ?? ""),
     )
-    .slice(0, limit)
-    .map(([id, entry]) => ({ id, wrong: entry.wrong, attempts: entry.attempts }));
+    .map(([id, entry]) => ({ id, wrong: entry.wrong, attempts: entry.attempts }))
+    .slice(0, limit);

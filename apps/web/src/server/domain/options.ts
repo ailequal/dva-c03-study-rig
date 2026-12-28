@@ -1,6 +1,5 @@
 /**
  * The order in which the options of a question appear in a session.
- *.
  *
  * The order is a seeded shuffle of the session and question IDs, so it stays
  * the same across reloads without being stored. Options keep their letters,

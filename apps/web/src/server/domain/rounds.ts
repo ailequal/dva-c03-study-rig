@@ -1,6 +1,5 @@
 /**
  * Quick pick rounds: which items a round draws, and the time limit.
- *.
  */
 import { shuffle } from "./exam";
 

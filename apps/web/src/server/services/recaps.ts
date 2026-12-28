@@ -1,6 +1,5 @@
 /**
  * Topic and group recaps, and the progress along the study paths.
- *, 3, and 4.8.
  *
  * A recap is a session of kind "recap": a few flashcards, then a few questions.
  * Its card reviews and answers count as normal reviews and attempts.
@@ -597,7 +596,7 @@ export class Recaps extends Context.Service<
       });
 
       /**
-       * The cards and questions of today's session..
+       * The cards and questions of today's session.
        * `order` shuffles the fill-in questions; the counts do not depend on it.
        */
       const planToday = (order: <B>(list: ReadonlyArray<B>) => ReadonlyArray<B>) =>

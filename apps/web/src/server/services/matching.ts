@@ -1,6 +1,6 @@
 /**
  * Matching sets: the list, one set with its right column shuffled, a check,
- * and the solution., 3, and 7.6.
+ * and the solution.
  *
  * Items travel with opaque IDs, and the right column never arrives in the
  * correct order before the set is solved or its solution is shown. Tries are

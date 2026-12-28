@@ -1,6 +1,5 @@
 /**
  * Milestones: reached once, shown as a plain list with their date.
- *.
  */
 import { and, eq, isNotNull, max, ne } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";

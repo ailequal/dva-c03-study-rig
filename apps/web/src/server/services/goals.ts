@@ -1,5 +1,5 @@
 /**
- * The daily goal, the streak, and the best streak..
+ * The daily goal, the streak, and the best streak.
  *
  * The card target of a day is stored at the first visit of the day, and the
  * question target follows the setting until the day is over. Whether a day met

@@ -1,6 +1,5 @@
 /**
  * Quiz sessions: practice, exam simulation, mistakes review, and due questions.
- * (quiz runner behavior), 3, 4.1, 4.5, and 4.10.
  *
  * The correct answer of a question never leaves the server before the learner
  * has answered it in practice, or before the exam is finished.
@@ -151,7 +150,7 @@ export interface SessionResult {
 
 /**
  * A question as a session shows it. With shuffling on, the options appear in the
- * order of this session; they keep their letters..
+ * order of this session; they keep their letters.
  */
 const toPublic = (
   question: CatalogQuestion,

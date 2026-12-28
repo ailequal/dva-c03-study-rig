@@ -1,5 +1,5 @@
 /**
- * The figures of the stats page..
+ * The figures of the stats page.
  */
 import { formatWeight } from "@study-rig/content";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
@@ -149,21 +149,25 @@ export class Stats extends Context.Service<
             finishedAt: exam.finishedAt ?? "",
             score: exam.score ?? 0,
           })),
-          mostMissed: mostMissed(progress, MOST_MISSED).flatMap((entry) => {
-            const question = catalog.byId.get(entry.id);
-            return question === undefined
-              ? []
-              : [
-                  {
-                    ...entry,
-                    bankLabel: question.bankLabel,
-                    preview: question.stemPreview,
-                  },
-                ];
-          }),
+          // Questions that left the content are dropped before the list is cut.
+          mostMissed: mostMissed(progress, Number.POSITIVE_INFINITY)
+            .flatMap((entry) => {
+              const question = catalog.byId.get(entry.id);
+              return question === undefined
+                ? []
+                : [
+                    {
+                      ...entry,
+                      bankLabel: question.bankLabel,
+                      preview: question.stemPreview,
+                    },
+                  ];
+            })
+            .slice(0, MOST_MISSED),
           totals: {
             answers: attempts.length,
-            answered: progress.size,
+            // Only questions that are still in the content, so it never exceeds `questions`.
+            answered: [...progress.keys()].filter((id) => catalog.byId.has(id)).length,
             questions: catalog.questions.length,
           },
         };

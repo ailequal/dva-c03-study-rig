@@ -1,6 +1,6 @@
 /**
  * Ordering puzzles: the list, one puzzle in a scrambled order, checks, and the
- * solution..
+ * solution.
  *
  * The correct order never reaches the browser before the puzzle is solved or
  * its solution is shown. Steps travel with opaque IDs.

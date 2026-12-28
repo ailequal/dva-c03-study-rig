@@ -1,5 +1,5 @@
 /**
- * The daily goal and the streak..
+ * The daily goal and the streak.
  */
 import { addDays } from "./cards";
 

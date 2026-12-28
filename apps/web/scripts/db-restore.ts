@@ -13,7 +13,7 @@
  * Usage: node apps/web/scripts/db-restore.ts <data folder> <backup file>
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 
 import SQLite from "better-sqlite3";
 
@@ -30,9 +30,18 @@ const dataDir = resolve(dataArgument ?? "");
 const backup = resolve(backupArgument ?? "");
 const target = join(dataDir, "progress.sqlite");
 
+/** A path as the person who ran the command sees it: from the folder of the kit, not of the container. */
+const shown = (path: string): string => relative(process.cwd(), path) || path;
+
+// Opening a backup can leave write-ahead files next to it. They are removed at the end,
+// unless they were there before.
+const sidecars = ["-wal", "-shm"]
+  .map((suffix) => `${backup}${suffix}`)
+  .filter((path) => !existsSync(path));
+
 if (!existsSync(backup)) {
   fail(
-    `No file at ${backup}. Put the backup inside this repository, for example in data/backups/.`,
+    `No file at ${shown(backup)}. Put the backup inside this repository, for example in data/backups/.`,
   );
 }
 
@@ -55,7 +64,7 @@ const openBackup = (): SQLite.Database => {
     database.pragma("schema_version");
     return database;
   } catch {
-    return fail(`${backup} is not an SQLite database. Use a file made by just db-backup.`);
+    return fail(`${shown(backup)} is not an SQLite database. Use a file made by just db-backup.`);
   }
 };
 
@@ -64,7 +73,7 @@ const source = openBackup();
 try {
   const integrity = source.pragma("integrity_check", { simple: true });
   if (integrity !== "ok") {
-    fail(`${backup} is damaged: ${String(integrity)}`);
+    fail(`${shown(backup)} is damaged: ${String(integrity)}`);
   }
   const tables = new Set(
     source
@@ -74,13 +83,13 @@ try {
       .filter((name): name is string => typeof name === "string"),
   );
   if (!tables.has("__drizzle_migrations") || !tables.has("attempts")) {
-    fail(`${backup} is not a progress database of this application.`);
+    fail(`${shown(backup)} is not a progress database of this application.`);
   }
   const count: unknown = source.prepare("SELECT count(*) FROM __drizzle_migrations").pluck().get();
   const applied = typeof count === "number" ? count : 0;
   if (applied > known) {
     fail(
-      `${backup} was made by a newer version of the application (${applied} database migrations, this version knows ${known}). Update this repository to the same or a newer version first.`,
+      `${shown(backup)} was made by a newer version of the application (${applied} database migrations, this version knows ${known}). Update this repository to the same or a newer version first.`,
     );
   }
 
@@ -100,14 +109,14 @@ try {
       } finally {
         current.close();
       }
-      console.log(`Current progress saved to ${saved}`);
+      console.log(`Current progress saved to ${shown(saved)}`);
     } catch {
       // A database that SQLite cannot read is the case that most needs a restore: keep the file as it is.
       const damaged = join(backups, `progress-${stamp}-before-restore-damaged.sqlite`);
       rmSync(saved, { force: true });
       copyFileSync(target, damaged);
       console.log(
-        `The current progress cannot be read as a database. Its file is kept at ${damaged}`,
+        `The current progress cannot be read as a database. Its file is kept at ${shown(damaged)}`,
       );
     }
   }
@@ -122,8 +131,11 @@ try {
   }
   renameSync(staged, target);
   console.log(
-    `Progress restored from ${backup}${applied < known ? " (an older version: the application updates it at start)" : ""}.`,
+    `Progress restored from ${shown(backup)}${applied < known ? " (an older version: the application updates it at start)" : ""}.`,
   );
 } finally {
   source.close();
+  for (const path of sidecars) {
+    rmSync(path, { force: true });
+  }
 }

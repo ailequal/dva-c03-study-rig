@@ -1,6 +1,6 @@
 /**
  * Quick pick rounds: the overview, a new round, one round, an answer,
- * and ending a round early., 3, 4.13, and 5.
+ * and ending a round early.
  *
  * The answer of an item reaches the browser only after it is answered. The
  * options of an item appear in an order fixed for the round, so a position

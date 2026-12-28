@@ -88,7 +88,7 @@ function Result() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Per domain</CardTitle>
+            <CardTitle>Per {kit.domain.label.toLowerCase()}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {result.domains

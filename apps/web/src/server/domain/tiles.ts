@@ -1,5 +1,5 @@
 /**
- * The group tiles of the objective map..
+ * The group tiles of the objective map.
  *
  * Mastery of a group is its learned questions plus its solved exercises
  * (ordering puzzles, find-the-bug snippets), divided by its eligible questions

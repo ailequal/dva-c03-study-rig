@@ -1,5 +1,5 @@
 /**
- * Tables of the local progress database..
+ * Tables of the local progress database.
  *
  * The database holds only what the learner did. Content lives in Markdown and
  * is referenced by its stable IDs. Times are UTC ISO 8601 text. A `day` column
@@ -134,7 +134,6 @@ export const recaps = sqliteTable(
 export const dailyTargets = sqliteTable("daily_targets", {
   day: text("day").primaryKey(),
   cardTarget: integer("card_target").notNull(),
-  /** Days stored before this column existed take the default goal of 10. */
   questionTarget: integer("question_target").notNull().default(10),
   met: integer("met", { mode: "boolean" }).notNull().default(false),
 });

@@ -108,7 +108,11 @@ function RootComponent() {
         <AppHeader goal={goal} kit={shell.kit} />
         <main className="mx-auto max-w-5xl px-4 py-8">
           {/* Without a certification there is nothing to study: every page shows how to add one. */}
-          {shell.kit.ready ? <Outlet /> : <Welcome title={shell.kit.title} />}
+          {shell.kit.ready ? (
+            <Outlet />
+          ) : (
+            <Welcome title={shell.kit.title} problems={shell.kit.problems} />
+          )}
         </main>
       </RefreshGoalContext>
     </>

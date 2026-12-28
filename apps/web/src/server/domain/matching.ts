@@ -1,6 +1,6 @@
 /**
- * Matching sets: checking a pairing., "Matching
- * behavior". Solving and showing the solution follow the ordering puzzles.
+ * Matching sets: checking a pairing. Solving and showing the solution follow
+ * the ordering puzzles.
  */
 
 export interface Pair {

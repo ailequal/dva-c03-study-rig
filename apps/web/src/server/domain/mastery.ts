@@ -1,5 +1,5 @@
 /**
- * The state of a question for the learner..
+ * The state of a question for the learner.
  */
 
 export type QuestionStateName = "new" | "learning" | "learned";

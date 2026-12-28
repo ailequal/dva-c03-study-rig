@@ -1,6 +1,6 @@
 /**
  * The tiles of the home page: one per group of the outline with its objectives, from the
- * catalog and the progress of every question..
+ * catalog and the progress of every question.
  */
 import { domainIdOf, isWithin } from "@study-rig/content";
 

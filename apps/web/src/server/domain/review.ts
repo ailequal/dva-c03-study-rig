@@ -1,5 +1,5 @@
 /**
- * Review schedule of answered questions..
+ * Review schedule of answered questions.
  *
  * A question comes back after an interval that grows with each study day on
  * which it was answered correctly, and drops to one day after a wrong answer:
@@ -8,7 +8,11 @@
 import { addDays } from "./cards";
 import type { AttemptRecord } from "./mastery";
 
-/** Interval in days by step, the same ladder as the flashcards. */
+/**
+ * Interval in days by step, the ladder of the flashcards. A wrong answer puts
+ * a question on the first step. The first correct day puts it on the second
+ * one, so a question that was never wrong starts at 3 days.
+ */
 export const REVIEW_LADDER = [1, 3, 7, 16, 35, 75] as const;
 
 export interface ReviewSchedule {

@@ -1,6 +1,5 @@
 /**
  * Flashcard reviews: today's queue, one review, and the deck browser.
- *.
  *
  * Cards come from the catalog. Only their schedules and reviews are stored. The
  * state of a card that no longer exists stays in the database and is ignored.

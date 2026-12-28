@@ -163,7 +163,7 @@ const groupsOf = (
             kit.weighted ? `split over the ${lower(kit.domain.plural)} by their weights, ` : ""
           }scored against the pass mark. Can take only questions you never answered.`,
           time: `up to ${kit.exam.minutes} minutes`,
-          counts: "Readiness",
+          counts: "Mastery, readiness, daily goal",
         },
         {
           on: true,

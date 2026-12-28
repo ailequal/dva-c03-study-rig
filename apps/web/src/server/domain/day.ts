@@ -1,6 +1,6 @@
 /**
  * Study days. A study day starts at a configurable hour, 04:00 by default, so a
- * late-night session counts for the day it started..
+ * late-night session counts for the day it started.
  */
 
 /**

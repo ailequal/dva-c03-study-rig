@@ -1,6 +1,5 @@
 /**
- * Find the bug: what a try does., "Find the bug
- * behavior".
+ * Find the bug: what a try does.
  *
  * The learner has two tries. A right line on the first or second try solves
  * the snippet. A second wrong try shows the answer, and the snippet stays

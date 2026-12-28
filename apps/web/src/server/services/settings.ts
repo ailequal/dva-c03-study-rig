@@ -1,5 +1,5 @@
 /**
- * Learner settings..
+ * Learner settings.
  *
  * Each setting is one row with a JSON value. A missing or invalid value falls
  * back to its default, so an older database keeps working.

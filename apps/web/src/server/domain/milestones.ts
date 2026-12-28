@@ -32,8 +32,8 @@ export const MILESTONE_KEYS = [
 export const milestonesOf = (
   words: MilestoneWords,
 ): ReadonlyArray<{ readonly key: MilestoneKey; readonly title: string }> => [
-  { key: "first-session", title: "First quiz session finished" },
-  { key: "questions-100", title: "100 questions answered" },
+  { key: "first-session", title: "First session finished" },
+  { key: "questions-100", title: "100 answers given" },
   { key: "questions-learned-100", title: "100 questions learned" },
   { key: "cards-learned-250", title: "250 cards learned" },
   { key: "first-exam", title: "First exam simulation finished" },

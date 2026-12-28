@@ -1,6 +1,5 @@
 /**
  * Find the bug: the list, one snippet, a try, and showing the answer.
- *, 3, and 7.4.
  *
  * The defective line never reaches the browser before the snippet is solved
  * or its answer is shown. Tries are kept in `exercise_tries`, keyed by the ID.
