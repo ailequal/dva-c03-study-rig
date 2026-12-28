@@ -67,7 +67,7 @@ for (const row of [...rows.values()].toSorted()) console.log(row);
 updates += rows.size;
 if (rows.size > 0) {
   console.log(
-    "  Set the versions in the package.json files, then run just install and just check.",
+    "  Set the versions in the package.json files, run npm install in just shell to update the lockfile, then run just check.",
   );
 }
 

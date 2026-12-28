@@ -6,6 +6,8 @@
 
 set minimum-version := '1.55.0'
 set default-list
+# A `.env` file next to this one may hold WEB_PORT and DEMO_PORT. Docker Compose reads it too.
+set dotenv-load
 
 # One-off commands run in the development image. `--progress quiet` and `-T`
 # keep the output plain, so it can be redirected to a file.
@@ -26,6 +28,11 @@ install:
 [group('app')]
 dev: down
     docker compose --profile dev up --build dev
+
+# Start the development server with the sample certification, to work on the template itself. Its progress is not kept
+[group('app')]
+dev-sample: down
+    docker compose --profile dev run --rm --build --service-ports -e CONTENT_ROOT=/workspace/examples/sample -e DATA_DIR=/tmp/sample-progress dev
 
 # Build the production image of the application
 [group('app')]
@@ -138,7 +145,7 @@ test:
 
 # Run the end-to-end tests against a fresh production container with empty progress
 [group('check')]
-test-e2e:
+test-e2e: ensure-deps
     docker compose --profile e2e build web-test
     docker compose --profile e2e rm --stop --force web-test
     docker compose --profile e2e run --rm e2e; status=$?; docker compose --profile e2e rm --stop --force web-test; exit $status
@@ -167,6 +174,11 @@ new-topic topic title="": ensure-deps
 [group('content')]
 new-bank prefix file title="": ensure-deps
     {{ content }} new-bank {{ quote(prefix) }} {{ quote(file) }} {{ if title == "" { "" } else { quote(title) } }}
+
+# Check your content only: the docs check and the questions check, without the checks of the code
+[group('content')]
+check-content: ensure-deps
+    {{ content }} check
 
 # Check the docs: structure, links, theory frontmatter, outline coverage
 [group('content')]
@@ -221,7 +233,7 @@ recheck:
 # List the facts that are still marked as unverified in the docs
 [group('content')]
 unverified:
-    @grep -rn "unverified" content/theory --include='*.md' --exclude='README.md' || echo "No unverified markers."
+    @grep -rn "unverified" content/theory --include='*.md' --exclude='README.md' 2> /dev/null || echo "No unverified markers."
 
 # Print question counts per bank: type, status, and domain share
 [group('questions')]

@@ -54,6 +54,11 @@ services:
     init: true
     environment:
       DATA_DIR: /workspace/data
+      # The development server answers only clients it sees as local. Through
+      # the published port every request comes from the Docker gateway, so
+      # that check is off. The port is bound to 127.0.0.1, so only this
+      # machine reaches the server.
+      NITRO_DEV_ACCESS_CONTROL: "false"
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     volumes: *node-volumes
