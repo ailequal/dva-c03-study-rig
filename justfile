@@ -120,6 +120,7 @@ deps-check: ensure-deps
 # Run every check: content, lint, formatting, types, and unit tests
 [group('check')]
 check: ensure-deps check-docs check-questions check-sample lint format-check typecheck test
+    echo "Every check passed."
 
 # Regenerate the generated content, then run every check
 [group('check')]
