@@ -74,7 +74,9 @@ Choose a license for your content and put it in `content/LICENSE`:
 - To let others reuse and adapt it, a Creative Commons license such as CC BY 4.0 or CC BY-SA 4.0 fits text.
 - To keep it to yourself, write "All rights reserved" with your name and the year, or keep the repository private.
 
-Without a license, nobody else may copy or adapt your content, also when the repository is public.
+Without a license, nobody else may copy or adapt your content, even when the repository is public.
+
+A kit keeps the `LICENSE` file of the template in its root, so a host such as GitHub shows "MIT" for the whole repository. Say in the `README.md` of your kit that the content has its own license, in `content/LICENSE`.
 
 ## Private kits
 

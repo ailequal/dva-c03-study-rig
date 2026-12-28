@@ -13,7 +13,7 @@ The skills are optional. Everything in the kit works without them, and without a
 
 ## What you need
 
-- Claude Code installed, with a Claude subscription or an API key. The skills use your own account.
+- Claude Code installed, with a Claude subscription or an API key. The skills use your own account. A skill sends the files it reads, such as your theory files and questions, to Claude. The application itself sends nothing.
 - A terminal in the folder of the kit. The skills are in `.claude/skills/`, and Claude Code finds them there.
 
 Start Claude Code in the folder of the kit, then type the name of a skill:

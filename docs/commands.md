@@ -466,7 +466,7 @@ An unknown ID gives `No question with ID Q-999`.
 Prints every question of every bank as one JSON list.
 
 ```bash
-just export > questions.json
+just export > data/questions.json
 ```
 
 ```console

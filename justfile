@@ -253,7 +253,7 @@ categories:
 ids +selectors:
     @{{ content }} ids {{ selectors }}
 
-# Print every question bank as JSON, for example `just export > questions.json`
+# Print every question bank as JSON, for example `just export > data/questions.json`
 [group('questions')]
 export:
     @{{ content }} export

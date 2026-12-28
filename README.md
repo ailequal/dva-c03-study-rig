@@ -21,7 +21,7 @@ The template holds no content of a real exam. It ships a small sample certificat
 - **Commands to start a kit**: `just init`, `just new-topic`, `just new-bank`.
 - **Four skills for Claude Code**, all optional: a Socratic tutor, and three that help write and verify content.
 
-Everything runs in containers on your computer. Your progress stays in a local file, and nothing is sent anywhere.
+Everything runs in containers on your computer. Your progress stays in a local file, and the application sends nothing anywhere. Three optional tools do reach the network, and only when you run them: `just check-links` fetches the reference addresses of your content, `just deps-check` asks the package registries for newer versions, and the skills send the content they read to Claude, through your own account.
 
 ## Requirements
 
@@ -124,5 +124,7 @@ In a kit, your work is in `content/`. Everything else belongs to the template, s
 ## License
 
 The template is under the [MIT license](LICENSE): the code, the documentation, and the sample certification.
+
+Two parts come from other projects, both under the MIT license. The components in `apps/web/src/components/ui/` are adapted from [shadcn/ui](https://ui.shadcn.com/). The questioning method of the tutor skill follows the `socratic-quiz` skill of [pchalasani/claude-code-tools](https://github.com/pchalasani/claude-code-tools), whose license is in `.claude/skills/tutor/LICENSE-socratic-quiz.md`.
 
 The license does not cover the content of a kit. What you write in `content/` is yours, under the license you choose in `content/LICENSE`. See [Content and copyright](docs/content-and-copyright.md).
