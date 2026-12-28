@@ -176,7 +176,7 @@ just new-topic units/base-units "The seven base units"
 ```console
 created content/theory/units/base-units.md
 Next:
-  1. Write the sections of the file. The comments in it say what each one holds.
+  1. Write the sections of the file. The comments in it help with the sections every file has.
   2. List the IDs of the outline items it covers in its 'outline' key. They are in content/exam/outline.md.
   3. Run 'just format', 'just content-build', and 'just check-content'.
 ```

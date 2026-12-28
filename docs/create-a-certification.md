@@ -302,7 +302,7 @@ created content/theory/branching/merge-and-rebase.md
 ...
 ```
 
-The new file has the sections of every theory file and a comment in each that says what it holds. Three things in it need care:
+The new file has the sections of every theory file. The sections that every kit has hold a comment that says what to write. Three things in the file need care:
 
 - **`outline` in the frontmatter** lists the IDs of the last-level items the file covers, such as `["2.2.1", "2.2.2"]`. This list connects the file to the outline.
 - **Three sections become flashcards**: every row of "Facts and numbers", every item of "Exam traps and tips", and every row of "Compared with". Write them as questions with one clear answer.
@@ -433,6 +433,7 @@ When every outline item has theory and the bank has its questions:
 2. Run `just check-links`. It fetches the reference address of every question and exercise, and lists the ones that do not answer.
 3. Raise `content_version` when you publish a change to the content.
 4. Commit the folder `content/`. Your study progress is in `data/`, which Git ignores.
+5. Before you share the kit, go through the list in [Before you publish a kit](content-and-copyright.md#before-you-publish-a-kit).
 
 ## Keep the content correct
 

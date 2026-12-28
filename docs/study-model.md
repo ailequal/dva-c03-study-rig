@@ -86,7 +86,7 @@ You choose:
 - The Tasks. No Task selected means every Task.
 - One Skill, when you start from the "Practice" link of a Skill on a tile.
 - A filter: "All questions", "Never seen", "Wrong before", or "Bookmarked".
-- "Only questions with code or configuration".
+- "Only questions with a block of code or text to read". The form shows this switch when the content has such a question.
 - The number of questions, from 1 to 200. The default is 10.
 
 The session is a random draw from the questions that match. Legacy questions never match. Background questions match only when the setting "Include background questions in practice" is on.
@@ -105,7 +105,7 @@ The full rule is in [The review schedule of questions](#the-review-schedule-of-q
 
 "Mistakes review" takes every question whose last answer was wrong, in random order. A question leaves this list once you answer it correctly.
 
-You can limit it by bank, Task, Skill, and "Only questions with code or configuration", as in practice.
+You can limit it by bank, Task, Skill, and "Only questions with a block of code or text to read", as in practice.
 
 ### Quiz: Exam simulation
 
@@ -200,7 +200,7 @@ After 3 checks you can show the solution. A puzzle counts as solved only when yo
 
 ### Find the bug
 
-A find the bug snippet is a short piece of code or configuration with exactly one wrong line. You have 2 tries to pick it.
+A find the bug snippet is a short piece of code, configuration, or other text in lines, with exactly one wrong line. You have 2 tries to pick it.
 
 - The right line on the first or second try solves the snippet.
 - A second wrong try shows the answer, and the snippet stays unsolved.

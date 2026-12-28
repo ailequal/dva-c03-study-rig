@@ -10,6 +10,8 @@ For a guided first run, read the [tutorial](tutorial.md). For a recipe that fail
 
 The recipes need Docker, running, and `just` version 1.55 or later. Every recipe does its work in a container, so they need nothing else. You also need Git to get the kit and to save your content.
 
+The first recipe that needs the toolkit creates three empty folders named `node_modules` in the kit: in its root, in `apps/web/`, and in `packages/content/`. Docker keeps the packages in its own storage and mounts them there. Git ignores these folders.
+
 Run the recipes in the folder of the kit, or in any folder below it. `just` alone lists them by group:
 
 ```bash
@@ -205,7 +207,7 @@ just new-topic general/dns "DNS records"
 ```console
 created content/theory/general/my-topic.md
 Next:
-  1. Write the sections of the file. The comments in it say what each one holds.
+  1. Write the sections of the file. The comments in it help with the sections every file has.
   2. List the IDs of the outline items it covers in its 'outline' key. They are in content/exam/outline.md.
   3. Run 'just format', 'just content-build', and 'just check-content'.
 ```
@@ -367,6 +369,8 @@ Makes sure that the packages of the toolkit are installed. Then it runs these re
 7. `just test`
 
 The first two are `just check-content` in two steps. [For work on the template](#for-work-on-the-template) describes the other five.
+
+When all seven pass, the last line is `Every check passed.` Otherwise the run ends at the recipe that failed, with its messages.
 
 ### `just all`
 

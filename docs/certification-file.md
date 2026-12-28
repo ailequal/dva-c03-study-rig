@@ -228,6 +228,8 @@ theory:
 
 Do not list a fixed section: the check reports it. [Content formats](content-formats.md) describes each section.
 
+What your own sections hold is yours to decide. They give no flashcards, so their form is free: lists, sub-headings, tables, examples. Keep the same idea for a section in every file, so that a learner knows where to look.
+
 `just new-topic` creates a theory file with the sections of this key. After a change to the key, edit the headings of the theory files that exist by hand: the check names each file whose sections differ.
 
 The names of the four fixed sections stay in English, also in a kit in another language, because the toolkit looks for them.

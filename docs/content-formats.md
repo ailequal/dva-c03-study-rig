@@ -608,15 +608,15 @@ A developer edits `report.md` and runs `git add report.md`. Where is the new con
 
 Each field is one line of the form `- **Name:** value`. The fields come in the order of this table. The names stay in English.
 
-| Field         | Required | Rules                                                                                                          |
-| ------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `Answer`      | Yes      | The letter of the correct option, or several letters. See [Several correct answers](#several-correct-answers). |
-| `Explanation` | Yes      | Free text on one line.                                                                                         |
-| `Outline`     | Yes      | The ID of a last-level item of the outline, or `none`.                                                         |
-| `Topic`       | Yes      | `none`, or one Markdown link to a theory file: `../theory/<category>/<name>.md`, without a `#` part.           |
-| `Reference`   | No       | One Markdown link to an `https://` URL.                                                                        |
-| `Status`      | No       | One of the five statuses below. A question without the field has the status `new`.                             |
-| `Note`        | No       | Free text on one line. Required for three statuses.                                                            |
+| Field         | Required | Rules                                                                                                                                                    |
+| ------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Answer`      | Yes      | The letter of the correct option, or several letters. See [Several correct answers](#several-correct-answers).                                           |
+| `Explanation` | Yes      | Free text on one line.                                                                                                                                   |
+| `Outline`     | Yes      | The ID of a last-level item of the outline, or `none`.                                                                                                   |
+| `Topic`       | Yes      | `none`, or one Markdown link to a theory file: `../theory/<category>/<name>.md`, without a `#` part.                                                     |
+| `Reference`   | No       | One Markdown link to an `https://` URL. The address may end with a `#` part that names a section of the page. `just check-links` fetches each page once. |
+| `Status`      | No       | One of the five statuses below. A question without the field has the status `new`.                                                                       |
+| `Note`        | No       | Free text on one line. Required for three statuses.                                                                                                      |
 
 `Reference` is optional for the check. Without it, the application shows the explanation with no link to a source, and `just check-links` has nothing to fetch for the question. With it, the application shows the link under the explanation, and `just check-links` fetches its URL and reports a dead link.
 

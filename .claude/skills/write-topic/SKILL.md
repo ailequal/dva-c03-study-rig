@@ -69,13 +69,13 @@ Fill the frontmatter:
 Then write the body. Delete every comment of the template.
 
 - **Opening paragraph.** Two or three sentences that say what the topic is.
-- **The sections of the certification**, by default "Core concepts" and "Details". In "Core concepts", one list item per term: `- **Term.** One or two sentences.` In "Details", level-3 headings, with code blocks and tables where they help. These sections give no flashcards, so their form is free. Every code block names its language, such as `bash`, `console`, `json`, `yaml`, or `text`.
+- **The sections of the certification**, by default "Core concepts" and "Details". When the certification names its own sections, follow a finished theory file of the kit for what each one holds. Without one, ask the author. In "Core concepts", one list item per term: `- **Term.** One or two sentences.` In "Details", level-3 headings, with code blocks and tables where they help. These sections give no flashcards, so their form is free. Every code block names its language, such as `bash`, `console`, `json`, `yaml`, or `text`.
 - **Facts and numbers.** A table with the columns `Item`, `Value`, `Notes`. Each row becomes a flashcard: the item is the question, the value is the answer, and the note appears below the answer. The note may be empty, the value may not. Write an item that can be answered without seeing the other rows.
 - **Exam traps and tips.** One list item per trap: `- **The situation or keyword, ending with a period.** The right answer, and why the tempting one is wrong.` Each item becomes a flashcard.
 - **Compared with.** Optional. A table with the need in the first column and one column per option. Each row becomes a flashcard, so no cell is empty, and a row whose options all have the same value is left out. Delete the section when there is nothing to compare.
 - **References.** One list item per page you used, as a link with the name of the page.
 
-Two cards of the kit cannot have the same question, also across files. `just check-docs` reports such a pair. Then change the wording of your item.
+Two cards of one theory file cannot have the same question in the same section. `just check-docs` reports such a pair. Then change the wording of one item.
 
 Write plain sentences. The checks refuse the em dash and the en dash in prose, unless the certification file turns that check off.
 

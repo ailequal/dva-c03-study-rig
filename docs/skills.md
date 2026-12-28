@@ -79,7 +79,7 @@ What to review: read the file against the pages in its "References" section, and
 /write-questions 3.1 10
 ```
 
-The skill reads the theory files that cover the item and writes new questions from them, 5 unless you give a number. It appends them to the bank, formats the file, runs `just content-build` and the check of the questions, and reports the IDs with the point each one tests.
+The skill reads the theory files that cover the item and writes new questions from them, 5 unless you give a number. It appends them to the bank (in a kit with several banks, name the bank in your request), formats the file, runs `just content-build` and the check of the questions, and reports the IDs with the point each one tests.
 
 It writes only what the theory files support. If they do not cover a point, it says which theory is missing. Write that theory first.
 

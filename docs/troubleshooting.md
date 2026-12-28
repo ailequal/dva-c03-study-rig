@@ -263,7 +263,7 @@ With the option "Only questions I have never answered", the page says how many q
 2. **The toolkit does not see the question.** Run `just show <ID>`. If it prints `No question with ID`, the heading of the question or the list `banks` of the certification file is wrong. Run `just check-content`.
 3. **The question has the status `legacy`.** The application never asks a legacy question.
 4. **The question is outside the outline** (`Outline: none`). Practice leaves these background questions out unless you turn on "Include background questions in practice" in the settings. The exam simulation never uses them.
-5. **The choices of the practice session leave it out.** On the quiz page, these are the question set, the items of the outline that you ticked, the filter ("Never seen", "Wrong before", or "Bookmarked"), and the option "Only questions with code or configuration". The filter "All questions" leaves nothing out.
+5. **The choices of the practice session leave it out.** On the quiz page, these are the question set, the items of the outline that you ticked, the filter ("Never seen", "Wrong before", or "Bookmarked"), and the option "Only questions with a block of code or text to read". The filter "All questions" leaves nothing out.
 
 [Content formats](content-formats.md) describes the fields of a question.
 
