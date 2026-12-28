@@ -57,7 +57,6 @@ ARG APP_VERSION=0.0.0
 ARG CONTENT_SOURCE=content
 LABEL org.opencontainers.image.title="study-rig-web" \
       org.opencontainers.image.description="Local study application for a certification exam" \
-      org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${APP_VERSION}"
 
 # CONTENT_ROOT holds the `content/` folder that the server reads at start.

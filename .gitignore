@@ -1,28 +1,38 @@
 # Local notes and ideas that are not part of the project.
-temp/
+/temp/
 
 # Personal study progress. Never commit it.
 data/*
 !data/.gitkeep
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 
-# Dependencies and build output.
+# Dependencies and build output. The patterns name their place, so that a
+# folder in content/ is never ignored for its name.
 node_modules/
 .output/
 .nitro/
 .tanstack/
-dist/
+/apps/*/dist/
+/packages/*/dist/
 *.tsbuildinfo
 
 # Test reports.
-coverage/
-playwright-report/
-test-results/
+/coverage/
+/apps/*/coverage/
+/packages/*/coverage/
+/apps/*/playwright-report/
+/apps/*/test-results/
+/apps/*/blob-report/
 
-# Local environment and editor files.
+# Local environment, logs, and editor files.
 .env
 .env.*
-!.env.example
 .DS_Store
+npm-debug.log*
+.vscode/
+.idea/
 
 # Local Claude Code state. Only the skills are shared.
 .claude/*

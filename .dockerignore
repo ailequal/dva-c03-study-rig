@@ -14,10 +14,12 @@
 **/.output
 **/.nitro
 **/.tanstack
-**/dist
-**/coverage
-**/playwright-report
-**/test-results
+apps/**/dist
+packages/**/dist
+apps/**/coverage
+packages/**/coverage
+apps/**/playwright-report
+apps/**/test-results
 **/.env
 **/.env.*
 **/.DS_Store
