@@ -68,8 +68,12 @@ export const parsePathFile = (
   const title = stringField(frontmatter.data, "title");
   const description = stringField(frontmatter.data, "description");
   const expectedId = posix.basename(path, ".md");
-  if (id !== expectedId || !ID.test(id)) {
+  if (id !== expectedId) {
     problems.push(problem(path, `frontmatter: id must be "${expectedId}", the file name`));
+  } else if (!ID.test(id)) {
+    problems.push(
+      problem(path, `the file name "${id}" must be lower case letters, digits, and single hyphens`),
+    );
   }
   for (const [key, value] of [
     ["title", title],

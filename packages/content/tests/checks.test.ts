@@ -186,10 +186,12 @@ describe("checkTheoryFile", () => {
       ]);
     });
 
-    it("reports exam_versions when the certification lists no versions", () => {
-      expect(theoryProblems(versioned("[V1]")).problems).toEqual([
-        "exam_versions is set, but the certification file lists no versions",
-      ]);
+    it("reports exam_versions once when the certification lists no versions", () => {
+      for (const versions of ["[V1]", "[V1, V2]", "[]"]) {
+        expect(theoryProblems(versioned(versions)).problems).toEqual([
+          "exam_versions is set, but the certification file lists no versions",
+        ]);
+      }
     });
   });
 });

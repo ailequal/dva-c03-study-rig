@@ -2,6 +2,7 @@
  * Matching sets: a prompt and a two-column table of 4 to 6 pairs, with the
  * answer metadata of the question banks.
  */
+import { splitRow } from "./cards.ts";
 import { META_FIELDS, idChecker, readAnswer, readMeta } from "./exercise.ts";
 import type { ExerciseContext, ExerciseMeta } from "./exercise.ts";
 import { problem } from "./problem.ts";
@@ -33,10 +34,8 @@ const cellsOf = (line: string): readonly [string, string] | undefined => {
   if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) {
     return undefined;
   }
-  const cells = trimmed
-    .slice(1, -1)
-    .split("|")
-    .map((cell) => cell.trim());
+  // A pipe in inline code, or after a backslash, is text and not the end of a cell.
+  const cells = splitRow(trimmed);
   return cells.length === 2 ? [cells[0] ?? "", cells[1] ?? ""] : undefined;
 };
 
@@ -66,11 +65,13 @@ export const parseMatchingSets = (
     if (prompt === "") {
       report("empty prompt");
     }
-    const table =
+    const afterPrompt =
       tableStart === -1 ? [] : head.slice(tableStart).filter((line) => line.trim() !== "");
-    if (table.some((line) => !line.trim().startsWith("|"))) {
+    const tableEnd = afterPrompt.findIndex((line) => !line.trim().startsWith("|"));
+    if (tableEnd !== -1) {
       report("text after the table");
     }
+    const table = tableEnd === -1 ? afterPrompt : afterPrompt.slice(0, tableEnd);
     const heading = cellsOf(table[0] ?? "");
     if (heading === undefined || !SEPARATOR.test((table[1] ?? "").trim())) {
       report("no two-column table with a heading row");

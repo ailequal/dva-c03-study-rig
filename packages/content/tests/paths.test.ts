@@ -95,3 +95,16 @@ describe("parsePathFile", () => {
     );
   });
 });
+
+describe("the file name of a study path", () => {
+  it("must be lower case, and the message says so when the id already matches it", () => {
+    const result = parsePathFile(
+      "content/paths/My_Path.md",
+      pathText(VALID, "id: My_Path\ntitle: Mine\ndescription: My order."),
+      keys,
+    );
+    expect(result.problems.map((entry) => entry.message)).toEqual([
+      'the file name "My_Path" must be lower case letters, digits, and single hyphens',
+    ]);
+  });
+});

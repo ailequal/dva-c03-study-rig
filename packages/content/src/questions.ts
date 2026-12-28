@@ -1,5 +1,5 @@
 /**
- * Question banks. The format is specified in the README of the questions folder.
+ * Question banks. The format is documented in docs/content-formats.md.
  *
  * Every question is a level-2 heading with its ID, a stem, a lettered option
  * list, and a `<details>` block that holds the answer and its metadata as a
@@ -8,7 +8,7 @@
 import { posix } from "node:path";
 
 import type { BankDefinition } from "./certification.ts";
-import { topicLinkPrefix } from "./layout.ts";
+import { isTheoryFile, topicLinkPrefix } from "./layout.ts";
 import { NO_OBJECTIVE, isWithin } from "./outline.ts";
 import type { OutlineIndex } from "./outline.ts";
 import type { Problem } from "./problem.ts";
@@ -252,7 +252,7 @@ export const parseBlock = (
       const target = link[2] ?? "";
       const path = posix.normalize(posix.join(posix.dirname(context.bankPath), target));
       topic = { title: link[1] ?? "", path };
-      if (!target.startsWith(topicLinkPrefix) || !context.fileExists(path)) {
+      if (!target.startsWith(topicLinkPrefix) || !isTheoryFile(path) || !context.fileExists(path)) {
         problems.push(`Topic link does not point to a theory file: ${target}`);
       }
     }

@@ -64,7 +64,7 @@ export const parseBugs = (
 
     const fences = head.flatMap((line, index) => (line.startsWith("```") ? [index] : []));
     if (fences.length !== 2) {
-      report(`${fences.length / 2} code blocks, expected exactly one`);
+      report(`${Math.ceil(fences.length / 2)} code blocks, expected exactly one`);
       continue;
     }
     const [open = 0, close = 0] = fences;

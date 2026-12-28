@@ -111,6 +111,29 @@ describe("parseCertification", () => {
     expect(certification?.banks.map((bank) => bank.required)).toEqual([true, false]);
   });
 
+  it("reports a key it does not know, at any depth, so a typing error is not ignored", () => {
+    const text = withLine(
+      "  levels: [Domain, Task, Skill]",
+      "  levels: [Domain, Task, Skill]\n  tile_levl: 1",
+    )
+      .replace("title: Main bank }", "title: Main bank, requird: false }")
+      .replace("{ id: basics, title: Basics }", "{ id: basics, title: Basics, colour: red }");
+    expect(read(`${text}pass_mark: 70\n`).problems).toEqual([
+      "unknown key 'outline.tile_levl': check its spelling, or remove it",
+      "unknown key 'banks.requird': check its spelling, or remove it",
+      "unknown key 'theory.categories.colour': check its spelling, or remove it",
+      "unknown key 'pass_mark': check its spelling, or remove it",
+    ]);
+  });
+
+  it("accepts any item ID in the distribution of the exam", () => {
+    const text = withLine(
+      "  pass_percent: 70",
+      '  pass_percent: 70\n  distribution: { "1": 12, "2": 8 }',
+    );
+    expect(read(text).problems).toEqual([]);
+  });
+
   it("puts the tiles on the first level of a short outline", () => {
     expect(
       read(withLine("levels: [Domain, Task, Skill]", "levels: [Topic]")).certification?.tileLevel,

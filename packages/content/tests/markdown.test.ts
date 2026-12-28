@@ -51,6 +51,10 @@ describe("prose helpers", () => {
     expect(countH1(text)).toBe(1);
   });
 
+  it("does not count a comment of the frontmatter as a heading", () => {
+    expect(countH1("---\n# A comment in YAML\ntitle: Commits\n---\n\n# Commits\n")).toBe(1);
+  });
+
   it("lists the fence info strings, openers and closers", () => {
     expect(fenceInfoStrings(text)).toEqual(["markdown", ""]);
   });

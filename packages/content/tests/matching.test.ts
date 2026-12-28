@@ -78,3 +78,22 @@ describe("parseMatchingSets", () => {
     expect(messages(three)).toContain("no two-column table with a heading row");
   });
 });
+
+describe("the table of a matching set", () => {
+  it("keeps a pipe in inline code, or after a backslash, inside its cell", () => {
+    const rows = [
+      "| `git log | head` | Shows the newest commits |",
+      "| `a \\| b` | An escaped pipe |",
+      ...ROWS.slice(0, 2),
+    ];
+    const parsed = parseMatchingSets(file(set({ rows })), context);
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.sets[0]?.pairs[0]?.left).toBe("`git log | head`");
+  });
+
+  it("reports text after the table once", () => {
+    expect(messages(file(set({ rows: [...ROWS, "", "A note."] })))).toEqual([
+      "text after the table",
+    ]);
+  });
+});

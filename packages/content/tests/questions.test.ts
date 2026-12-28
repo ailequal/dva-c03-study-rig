@@ -216,6 +216,13 @@ describe("parseBlock", () => {
     expect(problemsOf(parts).some((message) => message.includes(expected))).toBe(true);
   });
 
+  it("reports a topic link to a page of the theory folder that is not a theory file", () => {
+    const fields = withField("Topic", `[Index](${topicLinkPrefix}README.md)`);
+    expect(problemsOf({ fields }, () => true)).toContain(
+      `Topic link does not point to a theory file: ${topicLinkPrefix}README.md`,
+    );
+  });
+
   it("reports a topic link to a file that does not exist", () => {
     expect(problemsOf({}, () => false)).toContain(
       `Topic link does not point to a theory file: ${topicLinkPrefix}basics/commits.md`,

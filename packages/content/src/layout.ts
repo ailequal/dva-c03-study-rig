@@ -34,7 +34,7 @@ export const layout = {
   matching: `${exercises}/matching.md`,
   /** Generated review sheets. */
   cheatsheets: "content/cheatsheets",
-  /** The question banks and their documentation. */
+  /** The question banks. */
   questions,
   /** Generated coverage report of the question banks. */
   coverage: `${questions}/coverage.md`,
@@ -46,6 +46,15 @@ export const layout = {
    */
   templates: "templates",
 } as const;
+
+/** True for a path of the form `<theory>/<category>/<file>.md`, other than a template. */
+export const isTheoryFile = (path: string): boolean => {
+  if (!path.startsWith(`${theory}/`) || !path.endsWith(".md")) {
+    return false;
+  }
+  const parts = path.slice(theory.length + 1).split("/");
+  return parts.length === 2 && !(parts[1] ?? "").startsWith("_");
+};
 
 /** The prefix that a Topic link in a question bank must start with. */
 export const topicLinkPrefix = `${posix.relative(layout.questions, layout.theory)}/`;

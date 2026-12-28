@@ -93,8 +93,9 @@ export const fenceInfoStrings = (text: string): ReadonlyArray<string> =>
     fence.end === undefined ? [fence.info] : [fence.info, ""],
   );
 
-/** Number of level-1 headings outside fenced code blocks. */
-export const countH1 = (text: string): number => removeFencedBlocks(text).match(H1)?.length ?? 0;
+/** Number of level-1 headings outside the frontmatter and fenced code blocks. */
+export const countH1 = (text: string): number =>
+  removeFencedBlocks(splitFrontmatter(text).body).match(H1)?.length ?? 0;
 
 /** Targets of inline links in the given text. */
 export const linkTargets = (text: string): ReadonlyArray<string> =>

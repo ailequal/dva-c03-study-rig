@@ -9,7 +9,7 @@ import { parseBugs } from "./bugs.ts";
 import type { Bug } from "./bugs.ts";
 import { parseCertification } from "./certification.ts";
 import type { Certification } from "./certification.ts";
-import { layout } from "./layout.ts";
+import { isTheoryFile, layout } from "./layout.ts";
 import { parseMatchingSets } from "./matching.ts";
 import type { MatchingSet } from "./matching.ts";
 import { indexOutline, parseOutline } from "./outline.ts";
@@ -118,14 +118,7 @@ export const loadOutline = Effect.fn("loadOutline")(function* (certification: Ce
   return indexOutline(parsed.outline);
 });
 
-/** True for a path of the form `<theory>/<category>/<file>.md`, other than a template. */
-export const isTheoryFile = (path: string): boolean => {
-  if (!path.startsWith(`${layout.theory}/`) || !path.endsWith(".md")) {
-    return false;
-  }
-  const parts = path.slice(layout.theory.length + 1).split("/");
-  return parts.length === 2 && !(parts[1] ?? "").startsWith("_");
-};
+export { isTheoryFile };
 
 /** Reads the theory files of the categories, sorted for the index and the cheatsheets. */
 export const loadTheory = Effect.fn("loadTheory")(function* (

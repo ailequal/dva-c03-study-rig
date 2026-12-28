@@ -31,7 +31,11 @@ export class ContentWriteError extends Schema.TaggedError<ContentWriteError>()(
   }
 }
 
-/** Folders that never hold content and are skipped when indexing the repository. */
+/**
+ * Folders that never hold content and are skipped when indexing the repository.
+ * Inside `content/` no name is skipped, so a theory category may be called
+ * `data` or `temp`.
+ */
 const SKIPPED_FOLDERS: ReadonlySet<string> = new Set([
   ".git",
   "node_modules",
@@ -45,6 +49,9 @@ const SKIPPED_FOLDERS: ReadonlySet<string> = new Set([
   "data",
   "temp",
 ]);
+
+/** The folder of a content root that holds the content. */
+const CONTENT_FOLDER = "content";
 
 /** The repository root, two levels above this package. */
 export const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
@@ -117,7 +124,7 @@ export class ContentRepository extends Context.Service<
               for (const entry of entries) {
                 const child = relative === "" ? entry.name : `${relative}/${entry.name}`;
                 if (entry.type === "Directory") {
-                  if (SKIPPED_FOLDERS.has(entry.name)) {
+                  if (SKIPPED_FOLDERS.has(entry.name) && !child.startsWith(`${CONTENT_FOLDER}/`)) {
                     continue;
                   }
                   found.add(child);

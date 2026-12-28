@@ -96,6 +96,37 @@ const CertificationInput = Schema.Struct({
 
 const decodeInput = Schema.decodeUnknownResult(CertificationInput);
 
+/**
+ * The keys the file may hold, by the path of the mapping they are in. A `[]`
+ * ends the path of the entries of a list.
+ */
+const KNOWN_KEYS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  "": [
+    "id",
+    "name",
+    "code",
+    "vendor",
+    "app_title",
+    "content_version",
+    "draft",
+    "outline",
+    "exam",
+    "banks",
+    "theory",
+    "exercises",
+    "checks",
+  ],
+  outline: ["levels", "tile_level"],
+  "outline.levels[]": ["label", "plural"],
+  exam: ["simulation", "questions", "minutes", "pass_percent", "distribution"],
+  "banks[]": ["prefix", "file", "title", "required"],
+  theory: ["categories", "sections", "versions", "recheck_days", "primary_source"],
+  "theory.categories[]": ["id", "title"],
+  exercises: ["ordering", "find_the_bug", "matching", "quick_pick", "quick_pick_title"],
+  checks: ["forbid_dashes", "link_rewrites"],
+  "checks.link_rewrites[]": ["from", "to"],
+};
+
 /** One level of the exam outline, as the certification calls it. */
 export interface OutlineLevel {
   /** For example `Domain`. */
@@ -186,6 +217,25 @@ const BANK_FILE = /^[a-z0-9][a-z0-9-]*\.md$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
+/**
+ * The keys of the file that the toolkit does not know, as paths such as
+ * `outline.tile_levl`. A key with a typing error would otherwise be ignored
+ * without a word.
+ */
+const unknownKeys = (value: unknown, path = ""): ReadonlyArray<string> => {
+  if (Array.isArray(value)) {
+    return value.flatMap((entry) => unknownKeys(entry, `${path}[]`));
+  }
+  const known = KNOWN_KEYS[path];
+  if (!isRecord(value) || known === undefined) {
+    return [];
+  }
+  return Object.entries(value).flatMap(([key, entry]) => {
+    const child = path === "" ? key : `${path.replace(/\[\]$/, "")}.${key}`;
+    return known.includes(key) ? unknownKeys(entry, path === "" ? key : `${path}.${key}`) : [child];
+  });
+};
+
 const duplicates = (values: ReadonlyArray<string>): ReadonlyArray<string> => [
   ...new Set(values.filter((value, index) => values.indexOf(value) !== index)),
 ];
@@ -228,6 +278,10 @@ export const parseCertification = (
   }
   const input = decoded.success;
   const problems: Array<string> = [];
+
+  for (const key of unknownKeys(data)) {
+    problems.push(`unknown key '${key}': check its spelling, or remove it`);
+  }
 
   if (!SLUG.test(input.id)) {
     problems.push(`id '${input.id}' must be lower case letters, digits, and single hyphens`);

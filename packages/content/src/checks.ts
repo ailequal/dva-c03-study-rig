@@ -124,13 +124,15 @@ export const checkTheoryFile = (
       report(`last_verified ${meta.success.last_verified} is in the future`);
     }
     if (Result.isSuccess(meta)) {
-      for (const version of meta.success.exam_versions ?? []) {
-        if (!certification.versions.includes(version)) {
-          report(
-            certification.versions.length === 0
-              ? `exam_versions is set, but the certification file lists no versions`
-              : `exam version '${version}' is not one of ${certification.versions.join(", ")}`,
-          );
+      if (certification.versions.length === 0) {
+        if (meta.success.exam_versions !== undefined) {
+          report("exam_versions is set, but the certification file lists no versions");
+        }
+      } else {
+        for (const version of meta.success.exam_versions ?? []) {
+          if (!certification.versions.includes(version)) {
+            report(`exam version '${version}' is not one of ${certification.versions.join(", ")}`);
+          }
         }
       }
     }

@@ -5,7 +5,7 @@
  */
 import { posix } from "node:path";
 
-import { layout } from "./layout.ts";
+import { isTheoryFile, layout } from "./layout.ts";
 import type { OutlineIndex } from "./outline.ts";
 
 /** The fields that close every answer block, in this order. */
@@ -97,6 +97,7 @@ export const readMeta = (
   if (
     topicLink === null ||
     !(topicLink[2] ?? "").startsWith(theoryPrefix) ||
+    !isTheoryFile(topicPath) ||
     !context.fileExists(topicPath)
   ) {
     report("Topic is not one link to a theory file");
