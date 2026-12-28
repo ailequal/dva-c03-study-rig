@@ -143,6 +143,7 @@ export const buildTheoryIndex = (
   const withVersions = options.certification.versions.length > 0;
   const head = [
     "Topic",
+    "Subjects",
     "Priority",
     ...(withVersions ? ["Exam versions"] : []),
     options.objectiveLevel.plural,
@@ -163,6 +164,8 @@ export const buildTheoryIndex = (
     for (const file of group.items) {
       const cells = [
         `[${file.meta.title}](${file.category}/${file.name})`,
+        // A pipe would end the cell of the table.
+        file.meta.subjects.join(", ").replaceAll("|", "\\|"),
         file.meta.priority,
         ...(withVersions ? [(file.meta.exam_versions ?? []).join(", ")] : []),
         file.meta.outline.join(", ") || "none",

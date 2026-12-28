@@ -94,8 +94,11 @@ describe("ContentRepository", () => {
       write("node_modules/pkg/README.md", "# Skip\n");
       write("temp/plan.md", "# Skip\n");
       write("examples/other/content/notes.md", "# Not a content root of this repository\n");
+      // Inside content/ no folder name is skipped: a category may be called `data`.
+      write(`${layout.theory}/data/formats.md`, "# Formats\n");
       const repo = yield* ContentRepository;
       const paths = yield* repo.paths;
+      assert.isTrue(paths.has(`${layout.theory}/data/formats.md`));
       assert.isTrue(paths.has(`${layout.theory}/basics`));
       assert.isFalse(
         [...paths].some((path) => path.startsWith("node_modules") || path.startsWith("temp")),
@@ -309,7 +312,7 @@ describe("commands", () => {
       // The index is formatted, so the table columns are padded.
       assert.match(
         read(layout.theoryIndex),
-        /\| \[Merge\]\(branching\/merge\.md\) +\| high +\| 2\.1\.1 +\|/,
+        /\| \[Merge\]\(branching\/merge\.md\) +\| git commit, git add +\| high +\| 2\.1\.1 +\|/,
       );
     }).pipe(run),
   );

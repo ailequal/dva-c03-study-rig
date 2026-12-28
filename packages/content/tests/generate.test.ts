@@ -91,9 +91,9 @@ describe("buildTheoryIndex", () => {
         "",
         "### Basics",
         "",
-        "| Topic | Priority | Skills |",
-        "| --- | --- | --- |",
-        "| [Commits](basics/commits.md) | high | 1.1.1, 1.1.2 |",
+        "| Topic | Subjects | Priority | Skills |",
+        "| --- | --- | --- | --- |",
+        "| [Commits](basics/commits.md) | git commit, git add | high | 1.1.1, 1.1.2 |",
         "",
         INDEX_END,
         "",
@@ -113,7 +113,7 @@ describe("buildTheoryIndex", () => {
       certification: { ...CERTIFICATION, versions: ["V1", "V2"] },
     });
     expect(built._tag === "Built" ? built.text : "").toContain(
-      "| Topic | Priority | Exam versions | Skills |\n| --- | --- | --- | --- |\n| [Commits](basics/commits.md) | high | V1, V2 | 1.1.1, 1.1.2 |",
+      "| Topic | Subjects | Priority | Exam versions | Skills |\n| --- | --- | --- | --- | --- |\n| [Commits](basics/commits.md) | git commit, git add | high | V1, V2 | 1.1.1, 1.1.2 |",
     );
   });
 

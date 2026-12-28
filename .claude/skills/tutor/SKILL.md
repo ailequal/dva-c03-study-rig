@@ -24,7 +24,7 @@ Read these files first:
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `certification.yaml` | The name of the exam, the names of the outline levels in `outline.levels`, and the primary source of the facts in `theory.primary_source`                      |
 | `exam/outline.md`    | The outline. A heading such as `## Domain 2: Title (30%)` is an item above the last level. A list item such as `- **2.1.3** Text` is an item of the last level |
-| `theory/README.md`   | The index of the theory files: one table per category, with the title, the priority, and the outline items of each file                                        |
+| `theory/README.md`   | The index of the theory files: one table per category, with the title, the subjects, the priority, and the outline items of each file                          |
 
 Use the names of the outline levels as the certification file gives them. If it says Domain, Task, and Skill, say "task 2.1", not "item 2.1".
 
@@ -32,7 +32,7 @@ Use the names of the outline levels as the certification file gives them. If it 
 
 1. Without a topic or an outline item, ask which one to study, and stop until the learner answers.
 2. An outline ID such as `2.1`: read that item and the items below it in the outline. Then find the theory files whose `outline` key in the frontmatter lists one of those items. The index in `theory/README.md` shows the same list for every file. The list may span several lines of the frontmatter.
-3. A topic name: find its theory file in the index. If two files fit, ask which one.
+3. A topic name: find its theory file in the index, by its title or its subjects. If two files fit, ask which one.
 4. A name that matches nothing: say that the kit has no theory file for it, list the closest topics, and ask again.
 5. Read the chosen theory files in full before the first question, the files of high priority first.
 
