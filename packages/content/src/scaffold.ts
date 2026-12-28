@@ -93,7 +93,10 @@ export const topicText = (
     const end = text.indexOf(`\n## ${FACTS_SECTION}`);
     if (start !== -1 && end !== -1) {
       const sections = free
-        .map((section) => `## ${section}\n\n<!-- Write this section. -->\n`)
+        .map(
+          (section) =>
+            `## ${section}\n\n<!-- A section of your certification. It gives no flashcards, so its form is free. -->\n`,
+        )
         .join("\n");
       text = `${text.slice(0, start)}\n${sections}${text.slice(end)}`;
     }

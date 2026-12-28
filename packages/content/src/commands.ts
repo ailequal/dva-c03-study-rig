@@ -127,7 +127,7 @@ const checkMarkdownOnly = Effect.gen(function* () {
 });
 
 /** Runs the Markdown and theory checks. Returns the number of problems. */
-export const checkDocs = Effect.fn("checkDocs")(function* () {
+export const checkDocs = Effect.fn("checkDocs")(function* (alsoCounted = 0) {
   const repository = yield* ContentRepository;
   const { certification, outline } = yield* loadExam;
   const fileExists = existsIn(yield* repository.paths);
@@ -161,7 +161,8 @@ export const checkDocs = Effect.fn("checkDocs")(function* () {
       Console.log(`${layout.outline}: ${itemLabel} ${objective.id} is covered by no theory file`),
     { discard: true },
   );
-  const total = problems.length + missing.length;
+  // `alsoCounted` problems were printed by the caller: generated files that are out of date.
+  const total = problems.length + missing.length + alsoCounted;
   yield* Console.log(
     `${plural(theoryFiles, "theory file")}, ${plural(studyPaths.paths.length, "study path")}, ${levelCount(outline.outline.objectives.length, objectiveLevel)}, ${plural(total, "problem")}`,
   );
@@ -181,7 +182,7 @@ export const checkDocs = Effect.fn("checkDocs")(function* () {
 });
 
 /** Runs the checks of the question banks and the exercises. Returns the number of problems. */
-export const checkQuestions = Effect.fn("checkQuestions")(function* () {
+export const checkQuestions = Effect.fn("checkQuestions")(function* (alsoCounted = 0) {
   const { certification, outline } = yield* loadExam;
   const loaded = yield* loadBanks(certification, outline);
   const puzzles = yield* loadPuzzles(certification, outline);
@@ -198,9 +199,9 @@ export const checkQuestions = Effect.fn("checkQuestions")(function* () {
   yield* printProblems(problems);
   const count = allQuestions(loaded.banks).length;
   yield* Console.log(
-    `${plural(count, "question")} in ${plural(loaded.banks.length, "bank")}, ${plural(puzzles.puzzles.length, "ordering puzzle")}, ${plural(bugs.bugs.length, "find-the-bug snippet")}, ${plural(quickPick.items.length, "quick pick item")}, ${plural(matching.sets.length, "matching set")}, ${plural(problems.length, "problem")}`,
+    `${plural(count, "question")} in ${plural(loaded.banks.length, "bank")}, ${plural(puzzles.puzzles.length, "ordering puzzle")}, ${plural(bugs.bugs.length, "find-the-bug snippet")}, ${plural(quickPick.items.length, "quick pick item")}, ${plural(matching.sets.length, "matching set")}, ${plural(problems.length + alsoCounted, "problem")}`,
   );
-  return problems.length;
+  return problems.length + alsoCounted;
 });
 
 /** Fails with `ProblemsFound` when a check reported problems. */
@@ -208,24 +209,25 @@ const failOnProblems = (what: string) => (count: number) =>
   count === 0 ? Effect.void : Effect.fail(new ProblemsFound({ count, what }));
 
 /** Without a certification, the docs check still checks the Markdown files. */
-const checkDocsOrMarkdown = checkDocs().pipe(
-  Effect.catchTag("CertificationMissing", () => checkMarkdownOnly),
-);
+const checkDocsOrMarkdown = (alsoCounted: number) =>
+  checkDocs(alsoCounted).pipe(Effect.catchTag("CertificationMissing", () => checkMarkdownOnly));
 
 /** Without a certification there are no questions to check. */
-const checkQuestionsIfAny = checkQuestions().pipe(
-  Effect.catchTag("CertificationMissing", () => Effect.succeed(0)),
-);
+const checkQuestionsIfAny = (alsoCounted: number) =>
+  checkQuestions(alsoCounted).pipe(
+    Effect.catchTag("CertificationMissing", () => Effect.succeed(0)),
+  );
 
 /** The questions check alone says why it has nothing to do. */
-const checkQuestionsOrSay = checkQuestions().pipe(
-  Effect.catchTag("CertificationMissing", (error) =>
-    Effect.as(
-      Console.log(`No certification yet: ${error.path} not found. No question to check.`),
-      0,
+const checkQuestionsOrSay = (alsoCounted: number) =>
+  checkQuestions(alsoCounted).pipe(
+    Effect.catchTag("CertificationMissing", (error) =>
+      Effect.as(
+        Console.log(`No certification yet: ${error.path} not found. No question to check.`),
+        0,
+      ),
     ),
-  ),
-);
+  );
 
 /** Loads the banks and fails when they have problems, so reports never use broken data. */
 const loadCheckedBanks = Effect.gen(function* () {
@@ -379,19 +381,19 @@ const staleCoverage = generatedCoverage.pipe(
   }),
 );
 
+// A generated file that is out of date is printed first, and counted in the line that ends each check.
 export const checkDocsCommand = Effect.gen(function* () {
-  const problems = yield* checkDocsOrMarkdown;
-  yield* failOnProblems("the docs")(problems + (yield* staleDocs));
+  const problems = yield* checkDocsOrMarkdown(yield* staleDocs);
+  yield* failOnProblems("the docs")(problems);
 });
 export const checkQuestionsCommand = Effect.gen(function* () {
-  const problems = yield* checkQuestionsOrSay;
-  yield* failOnProblems("the question banks")(problems + (yield* staleCoverage));
+  const problems = yield* checkQuestionsOrSay(yield* staleCoverage);
+  yield* failOnProblems("the question banks")(problems);
 });
 export const checkAllCommand = Effect.gen(function* () {
-  const docs = yield* checkDocsOrMarkdown;
-  const questions = yield* checkQuestionsIfAny;
-  const stale = (yield* staleDocs) + (yield* staleCoverage);
-  yield* failOnProblems("the content")(docs + questions + stale);
+  const docs = yield* checkDocsOrMarkdown(yield* staleDocs);
+  const questions = yield* checkQuestionsIfAny(yield* staleCoverage);
+  yield* failOnProblems("the content")(docs + questions);
 });
 
 export const buildAll = Effect.andThen(buildDocs, buildCoverageFile);
@@ -615,7 +617,7 @@ export const newTopic = Effect.fn("newTopic")(function* (
   return yield* Console.log(
     [
       "Next:",
-      "  1. Write the sections of the file. The comments in it say what each one holds.",
+      "  1. Write the sections of the file. The comments in it help with the sections every file has.",
       `  2. List the IDs of the outline items it covers in its 'outline' key. They are in ${layout.outline}.`,
       "  3. Run 'just format', 'just content-build', and 'just check-content'.",
     ].join("\n"),
