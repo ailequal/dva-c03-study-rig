@@ -52,8 +52,7 @@ down:
 [group('app')]
 [confirm("Remove the containers, volumes, and images of this project? Your progress in data/ stays. Type y to continue")]
 clean:
-    docker compose --profile dev --profile tools --profile e2e --profile demo down --volumes --remove-orphans
-    docker image rm --force study-rig-web:local study-rig-dev:local study-rig-sample:local 2> /dev/null || true
+    docker compose --profile dev --profile tools --profile e2e --profile demo down --volumes --rmi local --remove-orphans
     @echo "Removed. 'just up' builds everything again. To uninstall completely, back up data/ if you want it, then delete this folder."
 
 # Follow the logs of the application
