@@ -77,6 +77,8 @@ just test-e2e
 
 Run `just sample-build` when you change a theory file or the question bank of the sample, or the code that generates files. It rewrites the cheatsheets, the theory index, the study path in outline order, and the coverage report in `examples/sample/content/`. Commit the files that it changes.
 
+On GitHub, the workflow `.github/workflows/check.yml` runs `just check` and `just test-e2e` on Linux for every pull request and every push to `main`.
+
 ## Conventions
 
 ### Commits
@@ -157,6 +159,18 @@ The repository uses no update bot. `just deps-check` lists the updates that the 
 The script never proposes a release that is younger than `min-release-age`. For an image, it lists such a release as too new for now.
 
 The version of the Playwright image in `compose.yaml` must match the version of `@playwright/test` in `apps/web/package.json`. Update the two together. The script proposes the image that matches the package.
+
+## Releases
+
+A release is a version in four places, and a tag. A unit test fails while the places disagree.
+
+1. Set the new version in `package.json`, `apps/web/package.json`, and `packages/content/package.json`, and as the default of `APP_VERSION` in `compose.yaml`.
+2. Run `npm install` in `just shell`, so that `package-lock.json` follows.
+3. In `CHANGELOG.md`, move the entries of `## [Unreleased]` under a new heading with the version and the date, such as `## [0.2.0] - 2027-01-15`. Leave `## [Unreleased]` in place, empty.
+4. Run `just check` and `just test-e2e`.
+5. Commit, then tag the commit with the version and a leading `v`, such as `v0.2.0`. [Updating](docs/updating.md) tells the owners of kits to merge these tags.
+
+While the version starts with `0.`, any release may change a format or a command. Mark such an entry in the changelog with `**Breaking:**`.
 
 ## Bugs and proposals
 

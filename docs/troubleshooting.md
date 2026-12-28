@@ -170,6 +170,22 @@ Each warning shows the number of problems and the first five. The application do
 
 **What to do:** run `just check-content`, which runs both checks, and fix every problem. Then run the author loop. Its check comes before `just up`, so a problem never reaches the application unseen.
 
+### Permission denied on Linux
+
+**What you see:** on Linux with Docker Engine, a recipe that writes a file fails with `EACCES` or `permission denied`: `just init`, `just format`, `just content-build`, or `just up` when it creates `data/progress.sqlite`.
+
+**Why:** the containers run as the user with ID 1000, and they write into the folder of the kit. The first user of a Linux computer has that ID. A user with another ID owns files that the containers cannot change. `id -u` prints your ID. Docker Desktop, on macOS and on Linux, maps the users by itself and does not have this limit.
+
+**What to do:** let other users write to the folders that the recipes change:
+
+```bash
+chmod -R a+rwX content data
+```
+
+`just format` writes to every file it formats, so for that recipe give the same access to the whole folder of the kit: `chmod -R a+rwX .`
+
+This case is not tested on a Linux desktop. The checks of the template run on Linux with this same step.
+
 ## Checks
 
 ### `just check` fails on formatting

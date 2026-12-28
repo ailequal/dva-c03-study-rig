@@ -35,6 +35,8 @@ It is built for Linux (x64) and macOS (Apple silicon), and tested on macOS. Othe
 
 You type the commands in a terminal, in the folder of the kit.
 
+On Linux with Docker Engine, the containers write to the folder of the kit as the user with ID 1000, the usual ID of the first user of a computer. With another ID, see [Troubleshooting](docs/troubleshooting.md#permission-denied-on-linux).
+
 ## Try the sample
 
 ```bash
