@@ -22,7 +22,7 @@ function BugList() {
     <section className="space-y-6">
       <PageTitle
         title="Find the bug"
-        description={`A short snippet with exactly one wrong line. Pick the line in two tries, then read the fix. It trains reading closely, as the snippet questions of an exam ask. ${solved} of ${bugs.length} solved.`}
+        description={`A short snippet with exactly one wrong line. Pick the line in two tries, then read the fix. It trains reading closely. ${solved} of ${bugs.length} solved.`}
         actions={
           first === undefined ? undefined : (
             <Link

@@ -360,8 +360,8 @@ function Home() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Question banks found: {kit.banks.map((bank) => bank.title).join(", ") || "none"}.{" "}
-        {kit.title}, version <span data-testid="app-version">{kit.version}</span>
+        Question sets: {kit.banks.map((bank) => bank.title).join(", ") || "none"}. {kit.title},
+        version <span data-testid="app-version">{kit.version}</span>
         {kit.contentVersion === null ? "" : `, content version ${kit.contentVersion}`}.
       </p>
     </section>

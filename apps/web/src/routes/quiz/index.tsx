@@ -459,10 +459,12 @@ function QuizSetup() {
                       ))}
                     </RadioGroup>
                   ) : null}
-                  <Label className="flex items-center gap-3 font-normal">
-                    <Switch checked={snippetOnly} onCheckedChange={setSnippetOnly} />
-                    Only questions with code or configuration
-                  </Label>
+                  {setup.hasSnippets ? (
+                    <Label className="flex items-center gap-3 font-normal">
+                      <Switch checked={snippetOnly} onCheckedChange={setSnippetOnly} />
+                      Only questions with a block of code or text to read
+                    </Label>
+                  ) : null}
                   <div className="flex items-center gap-3">
                     <Label htmlFor="count">Number of questions</Label>
                     <CountField

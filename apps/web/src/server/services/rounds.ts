@@ -178,7 +178,8 @@ export class Rounds extends Context.Service<
           total: ids.length,
           fresh: ids.filter((id) => !last.has(id)).length,
           missed: ids.filter((id) => last.get(id)?.correct === false).length,
-          roundSize: ROUND_SIZE,
+          // A round never promises more items than the content has.
+          roundSize: Math.min(ROUND_SIZE, ids.length),
           secondsPerItem: SECONDS_PER_ITEM,
           recent,
         };

@@ -30,6 +30,8 @@ export const getQuizSetup = createServerFn({ method: "GET" }).handler(() =>
         /** Questions of the exam simulation per domain, in outline order. */
         examSplit: catalog.exam.distribution.map(([domain, count]) => ({ domain, count })),
         includeBackground: settings.includeBackground,
+        /** True when a question shows a block of code or other set text. The form then offers a filter for them. */
+        hasSnippets: catalog.questions.some((question) => question.hasSnippet),
         domains: catalog.outline.domains.map((domain) => ({
           id: domain.id,
           title: domain.title,

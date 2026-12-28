@@ -69,7 +69,7 @@ function Exercises() {
       id: "bugs",
       title: "Find the bug",
       icon: <Bug className="size-5" aria-hidden="true" />,
-      trains: "Reading closely: a short snippet in which one line breaks the whole thing.",
+      trains: "Reading closely: a short snippet in which one line is wrong.",
       how: "Exactly one line is wrong. Pick it in two tries, then read the corrected line and why.",
       minutes: "about 2 minutes each",
       to: "/bugs",
@@ -124,8 +124,8 @@ function Exercises() {
             <CardContent className="flex flex-1 flex-col gap-3">
               <p className="text-sm">{card.how}</p>
               <p className="text-xs text-muted-foreground">
-                {card.progress.total} items, {card.minutes}. {card.progress.done} of{" "}
-                {card.progress.total} {card.progress.label}.
+                {card.progress.total} {card.progress.total === 1 ? "item" : "items"}, {card.minutes}
+                . {card.progress.done} of {card.progress.total} {card.progress.label}.
               </p>
               <Progress
                 value={
