@@ -1,0 +1,38 @@
+# The certification of this kit. The toolkit and the application read every
+# exam value from this file. docs/certification-file.md explains each key.
+#
+# This one is a sample: "Git Essentials" is a made-up exam, written to show
+# every content format. No organization offers it.
+
+id: git-essentials
+name: Git Essentials (sample exam)
+code: GIT-SAMPLE
+vendor: study-rig sample content
+content_version: 0.1.0
+
+outline:
+  # One to four levels. The names appear in the application and in the reports.
+  levels: [Domain, Task, Skill]
+
+exam:
+  # The exam simulation: questions, time, and the share of right answers that passes.
+  questions: 20
+  minutes: 30
+  pass_percent: 70
+
+banks:
+  # One file per question bank in content/questions/. The IDs of this bank are Q-001, Q-002, and so on.
+  - { prefix: Q, file: questions.md, title: Sample bank }
+
+theory:
+  # One folder per category in content/theory/, in reading order.
+  categories:
+    - { id: basics, title: Basics }
+    - { id: branching, title: Branching and merging }
+    - { id: collaboration, title: Collaboration and recovery }
+  # What the facts are checked against. Used in the reminders to recheck a file.
+  primary_source: the Git documentation
+
+exercises:
+  # The title of the timed rounds. "Quick pick" when left out.
+  quick_pick_title: Which command?
