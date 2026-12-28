@@ -21,6 +21,7 @@ export const STARTING_FILES: ReadonlyArray<string> = [
   layout.theoryIndex,
   "content/study/resources.md",
   "content/SOURCES.md",
+  "content/README.md",
 ];
 
 /** The template of a theory file, below the templates folder. */

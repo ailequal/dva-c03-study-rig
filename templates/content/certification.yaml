@@ -2,7 +2,7 @@
 # exam value from this file. docs/certification-file.md explains each key.
 #
 # `just init` wrote this file with placeholder values. Replace them with the
-# values of your exam, then run `just check`.
+# values of your exam, then run `just check-content`.
 
 # A short name of the exam: lower case letters, digits, and hyphens.
 id: my-exam

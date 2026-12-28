@@ -217,9 +217,19 @@ const checkQuestionsIfAny = checkQuestions().pipe(
   Effect.catchTag("CertificationMissing", () => Effect.succeed(0)),
 );
 
+/** The questions check alone says why it has nothing to do. */
+const checkQuestionsOrSay = checkQuestions().pipe(
+  Effect.catchTag("CertificationMissing", (error) =>
+    Effect.as(
+      Console.log(`No certification yet: ${error.path} not found. No question to check.`),
+      0,
+    ),
+  ),
+);
+
 export const checkDocsCommand = Effect.flatMap(checkDocsOrMarkdown, failOnProblems("the docs"));
 export const checkQuestionsCommand = Effect.flatMap(
-  checkQuestionsIfAny,
+  checkQuestionsOrSay,
   failOnProblems("the question banks"),
 );
 export const checkAllCommand = Effect.gen(function* () {
@@ -334,6 +344,11 @@ export const ids = Effect.fn("ids")(function* (selectors: ReadonlyArray<string>)
     selectors.some((selector) => matchesSelector(question, selector)),
   );
   yield* Effect.forEach(matching, (question) => Console.log(question.id), { discard: true });
+  if (matching.length === 0) {
+    yield* Console.error(
+      `No question under ${selectors.join(", ")}. 'just categories' lists the IDs of the outline.`,
+    );
+  }
 });
 
 export const exportJson = Effect.gen(function* () {
@@ -492,7 +507,7 @@ export const init = Effect.gen(function* () {
       `  2. Write its outline in ${layout.outline}.`,
       `  3. Add a theory file with 'just new-topic <category>/<name>'. It goes to ${theoryIndex}.`,
       `  4. Write questions in ${parsed.certification.banks[0]?.file ?? layout.questions}.`,
-      "  5. Run 'just content-build' and 'just check', then 'just up'.",
+      "  5. Run 'just content-build' and 'just check-content', then 'just up'.",
     ].join("\n"),
   );
 });
@@ -534,7 +549,7 @@ export const newTopic = Effect.fn("newTopic")(function* (
       "Next:",
       "  1. Write the sections of the file. The comments in it say what each one holds.",
       `  2. List the IDs of the outline items it covers in its 'outline' key. They are in ${layout.outline}.`,
-      "  3. Run 'just content-build' and 'just check'.",
+      "  3. Run 'just content-build' and 'just check-content'.",
     ].join("\n"),
   );
 });
@@ -575,6 +590,6 @@ export const newBank = Effect.fn("newBank")(function* (
   yield* Console.log(`added bank ${prefix} to ${layout.certification}`);
   yield* createFile(path, bankText(yield* readTemplate(BANK_TEMPLATE), bank));
   return yield* Console.log(
-    `Next: write questions in ${path}, with the IDs ${prefix}-001, ${prefix}-002, and so on. Then run 'just check'.`,
+    `Next: write questions in ${path}, with the IDs ${prefix}-001, ${prefix}-002, and so on. Then run 'just check-content'.`,
   );
 });

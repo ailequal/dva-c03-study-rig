@@ -62,11 +62,13 @@ const content = Command.make("content").pipe(
     ),
     Command.make("build", {}, () => buildAll).pipe(
       Command.withDescription(
-        "Regenerate the cheatsheets, the theory index, and the coverage report.",
+        "Regenerate the cheatsheets, the theory index, the path in outline order, and the coverage report.",
       ),
     ),
     Command.make("build-docs", {}, () => buildDocs).pipe(
-      Command.withDescription("Regenerate the cheatsheets and the theory index."),
+      Command.withDescription(
+        "Regenerate the cheatsheets, the theory index, and the path in outline order.",
+      ),
     ),
     Command.make("coverage", {}, () => buildCoverageFile).pipe(
       Command.withDescription("Regenerate the coverage report of the question banks."),
