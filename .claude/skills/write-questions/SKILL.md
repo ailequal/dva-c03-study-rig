@@ -16,7 +16,7 @@ The author asked for: $ARGUMENTS
 1. **Every question is new and yours.** Write it from the theory files of this kit. Do not copy, translate, or reword a question from a course, a book, a practice test, a website, or an exam dump. Do not write a question that you or the author remember from a real exam. If the author pastes such questions and asks for a reworded version, decline, say why, and offer new questions on the same outline item. `docs/content-and-copyright.md` has the rules.
 2. **Every fact is in a theory file.** The right answer and the reason each wrong option is wrong must follow from a theory file of this kit. If the theory does not cover what a good question needs, stop and say which theory is missing. The `write-topic` skill adds it.
 3. **Never build a question on a fact marked `(unverified)`.** The mark covers the sentence, the table row, or the list item it closes.
-4. **Change one bank file only**, plus the coverage report that `just coverage` generates. In the bank, append the questions, and correct a count of questions in its introduction. If another page of the kit is now out of date, such as a count of questions, say so in your report.
+4. **Change one bank file only**, plus the files that `just content-build` generates. In the bank, append the questions, and correct a count of questions in its introduction. If another page of the kit is now out of date, such as a count of questions, say so in your report.
 
 ## 1. Read the kit
 
@@ -88,8 +88,8 @@ The rules that only you can enforce:
 ## 4. Check
 
 1. Run `just format-md content/questions/<file>`. It formats the file in place.
-2. Run `just check-questions`. Fix what it reports, until it ends with `0 problems`.
-3. Run `just coverage`, which regenerates the coverage report.
+2. Run `just content-build`, which regenerates the coverage report. The check of the next step fails while that report is out of date.
+3. Run `just check-questions`. Fix what it reports, until it ends with `0 problems`.
 4. Run `just stats`. It prints the share of questions per part of the outline, next to the weight of that part in the exam. Note a part that your questions moved far from its weight.
 
 Then test each question on a reader who does not know the answer. If you can start another agent, give it the theory files and the questions without their answer blocks, and ask it for the answer to each, with any option it finds defensible. Otherwise read each question again yourself, as a learner who has only the theory file. Where the answer differs from yours, or two options hold, fix the question.

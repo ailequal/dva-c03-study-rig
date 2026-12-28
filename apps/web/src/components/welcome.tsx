@@ -35,7 +35,7 @@ function ContentProblems({ problems }: Readonly<{ problems: ReadonlyArray<string
         <h1 className="text-2xl font-semibold tracking-tight">The content needs a fix</h1>
         <p className="max-w-prose text-muted-foreground">
           The application cannot use the content of this kit yet. Nothing is lost: your progress is
-          untouched. Fix what the list names, then check and start again.
+          untouched. Fix what the list names, then run the routine again.
         </p>
       </div>
       <ul className="space-y-2 rounded-md border bg-muted/40 p-4 text-sm">
@@ -46,7 +46,7 @@ function ContentProblems({ problems }: Readonly<{ problems: ReadonlyArray<string
         ))}
       </ul>
       <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 text-sm">
-        <code>just check-content && just up</code>
+        <code>{"just format\njust content-build\njust check-content\njust up"}</code>
       </pre>
       <p className="max-w-prose text-sm text-muted-foreground">
         The files <code>docs/certification-file.md</code> and <code>docs/content-formats.md</code>{" "}
