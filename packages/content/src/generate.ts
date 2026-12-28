@@ -104,7 +104,7 @@ export const buildSheet = (
     "",
     sheet.intro,
     "",
-    "This file is generated. Edit the theory file, then run `just build-docs`.",
+    "This file is generated. Edit the theory file, then run `just content-build`.",
     "",
   ];
   const withSection = files.filter((file) => (file.sections.get(sheet.section) ?? "") !== "");
@@ -241,7 +241,7 @@ export const buildOutlinePath = (
     "",
     `The theory files in the order of [the outline](${posix.relative(options.pathsDir, options.outlineFile)}). A file that covers several items is listed once, at the first of them.`,
     "",
-    "This file is generated. Change the `outline` key of a theory file, then run `just build-docs`. To study in another order, write another file in this folder.",
+    "This file is generated. Change the `outline` key of a theory file, then run `just content-build`. To study in another order, write another file in this folder.",
     "",
   ];
   const stage = (title: string, entries: ReadonlyArray<(typeof placed)[number]>): void => {

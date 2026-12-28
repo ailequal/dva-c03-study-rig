@@ -227,17 +227,6 @@ const checkQuestionsOrSay = checkQuestions().pipe(
   ),
 );
 
-export const checkDocsCommand = Effect.flatMap(checkDocsOrMarkdown, failOnProblems("the docs"));
-export const checkQuestionsCommand = Effect.flatMap(
-  checkQuestionsOrSay,
-  failOnProblems("the question banks"),
-);
-export const checkAllCommand = Effect.gen(function* () {
-  const docs = yield* checkDocsOrMarkdown;
-  const questions = yield* checkQuestionsIfAny;
-  yield* failOnProblems("the content")(docs + questions);
-});
-
 /** Loads the banks and fails when they have problems, so reports never use broken data. */
 const loadCheckedBanks = Effect.gen(function* () {
   const { certification, outline } = yield* loadExam;
@@ -251,13 +240,23 @@ const loadCheckedBanks = Effect.gen(function* () {
   return { certification, outline, banks: loaded.banks };
 });
 
-/** Regenerates the cheatsheets and the theory index. */
-export const buildDocs = Effect.gen(function* () {
+/** A generated file as it must be on disk: its path and its formatted text. */
+interface GeneratedFile {
+  readonly path: string;
+  readonly text: string;
+}
+
+/**
+ * The files that are generated from the theory files: the cheatsheets, the
+ * theory index, and the path in outline order, unless the author wrote that
+ * path by hand.
+ */
+const generatedDocs = Effect.gen(function* () {
   const repository = yield* ContentRepository;
   const formatter = yield* Formatter;
   const { certification, outline } = yield* loadExam;
   const files = yield* loadTheory(certification);
-  const written: Array<string> = [];
+  const generated: Array<GeneratedFile> = [];
   for (const sheet of SHEETS) {
     const path = `${layout.cheatsheets}/${sheet.file}`;
     const text = buildSheet(sheet, files, {
@@ -266,23 +265,17 @@ export const buildDocs = Effect.gen(function* () {
       cheatsheetsDir: layout.cheatsheets,
       generator: generatorCommand,
     });
-    if (yield* repository.write(path, yield* formatter.format(path, text))) {
-      written.push(path);
-    }
+    generated.push({ path, text: yield* formatter.format(path, text) });
   }
   const index = buildTheoryIndex(yield* repository.read(layout.theoryIndex), files, {
     certification,
     objectiveLevel: outline.outline.levels.at(-1) ?? { label: "Objective", plural: "Objectives" },
   });
-  if (index._tag === "NoMarkers") {
-    yield* Console.error(`${layout.theoryIndex}: index markers not found, index skipped`);
-  } else if (
-    yield* repository.write(
-      layout.theoryIndex,
-      yield* formatter.format(layout.theoryIndex, index.text),
-    )
-  ) {
-    written.push(layout.theoryIndex);
+  if (index._tag === "Built") {
+    generated.push({
+      path: layout.theoryIndex,
+      text: yield* formatter.format(layout.theoryIndex, index.text),
+    });
   }
   // The path in outline order is generated too, unless the author wrote that file by hand.
   const paths = yield* repository.paths;
@@ -297,33 +290,108 @@ export const buildDocs = Effect.gen(function* () {
         outlineFile: layout.outline,
         generator: generatorCommand,
       });
-  if (
-    outlinePath !== undefined &&
-    (yield* repository.write(
-      layout.outlinePath,
-      yield* formatter.format(layout.outlinePath, outlinePath),
-    ))
-  ) {
-    written.push(layout.outlinePath);
+  if (outlinePath !== undefined) {
+    generated.push({
+      path: layout.outlinePath,
+      text: yield* formatter.format(layout.outlinePath, outlinePath),
+    });
+  }
+  return { theoryFiles: files.length, generated, indexHasMarkers: index._tag === "Built" };
+});
+
+/** The coverage report of the question banks, as it must be on disk. */
+const generatedCoverage = Effect.gen(function* () {
+  const formatter = yield* Formatter;
+  const { outline, banks } = yield* loadCheckedBanks;
+  const coverage = buildCoverage(outline.outline, banks, generatorCommand);
+  const file: GeneratedFile = {
+    path: layout.coverage,
+    text: yield* formatter.format(layout.coverage, coverage.text),
+  };
+  return {
+    file,
+    without: coverage.objectivesWithoutQuestion.length,
+    level: outline.outline.levels.at(-1),
+  };
+});
+
+/** Regenerates the cheatsheets, the theory index, and the path in outline order. */
+export const buildDocs = Effect.gen(function* () {
+  const repository = yield* ContentRepository;
+  const { theoryFiles, generated, indexHasMarkers } = yield* generatedDocs;
+  if (!indexHasMarkers) {
+    yield* Console.error(`${layout.theoryIndex}: index markers not found, index skipped`);
+  }
+  let written = 0;
+  for (const file of generated) {
+    if (yield* repository.write(file.path, file.text)) {
+      written += 1;
+    }
   }
   yield* Console.log(
-    `${plural(files.length, "theory file")} processed, ${plural(written.length, "file")} changed`,
+    `${plural(theoryFiles, "theory file")} processed, ${plural(written, "file")} changed`,
   );
 });
 
 /** Regenerates the coverage report of the question banks. */
 export const buildCoverageFile = Effect.gen(function* () {
   const repository = yield* ContentRepository;
-  const formatter = yield* Formatter;
-  const { outline, banks } = yield* loadCheckedBanks;
-  const coverage = buildCoverage(outline.outline, banks, `${generatorCommand} -- coverage`);
-  const changed = yield* repository.write(
-    layout.coverage,
-    yield* formatter.format(layout.coverage, coverage.text),
-  );
+  const { file, without, level } = yield* generatedCoverage;
+  const changed = yield* repository.write(file.path, file.text);
   yield* Console.log(
-    `${layout.coverage} ${changed ? "written" : "unchanged"}, ${levelCount(coverage.objectivesWithoutQuestion.length, outline.outline.levels.at(-1))} without a question`,
+    `${file.path} ${changed ? "written" : "unchanged"}, ${levelCount(without, level)} without a question`,
   );
+});
+
+/**
+ * Reports every generated file that differs from what the content gives now,
+ * and returns their number. A file that was never built is reported only when
+ * `whenMissing` is true.
+ */
+const reportStale = (generated: ReadonlyArray<GeneratedFile>, whenMissing: boolean) =>
+  Effect.gen(function* () {
+    const repository = yield* ContentRepository;
+    const paths = yield* repository.paths;
+    let stale = 0;
+    for (const file of generated) {
+      const exists = paths.has(file.path);
+      if (exists ? (yield* repository.read(file.path)) !== file.text : whenMissing) {
+        stale += 1;
+        yield* Console.log(`${file.path}: out of date, run just content-build`);
+      }
+    }
+    return stale;
+  });
+
+/** The generated files of the theory that are out of date. Nothing without a certification. */
+const staleDocs = generatedDocs.pipe(
+  // Before the first theory file there is nothing to build, so a missing file is not reported.
+  Effect.flatMap(({ generated, theoryFiles }) => reportStale(generated, theoryFiles > 0)),
+  Effect.catchTag("CertificationMissing", () => Effect.succeed(0)),
+);
+
+/** The coverage report when it is out of date. Banks with problems are reported by their own check. */
+const staleCoverage = generatedCoverage.pipe(
+  Effect.flatMap(({ file }) => reportStale([file], false)),
+  Effect.catchTags({
+    CertificationMissing: () => Effect.succeed(0),
+    ProblemsFound: () => Effect.succeed(0),
+  }),
+);
+
+export const checkDocsCommand = Effect.gen(function* () {
+  const problems = yield* checkDocsOrMarkdown;
+  yield* failOnProblems("the docs")(problems + (yield* staleDocs));
+});
+export const checkQuestionsCommand = Effect.gen(function* () {
+  const problems = yield* checkQuestionsOrSay;
+  yield* failOnProblems("the question banks")(problems + (yield* staleCoverage));
+});
+export const checkAllCommand = Effect.gen(function* () {
+  const docs = yield* checkDocsOrMarkdown;
+  const questions = yield* checkQuestionsIfAny;
+  const stale = (yield* staleDocs) + (yield* staleCoverage);
+  yield* failOnProblems("the content")(docs + questions + stale);
 });
 
 export const buildAll = Effect.andThen(buildDocs, buildCoverageFile);
@@ -507,7 +575,7 @@ export const init = Effect.gen(function* () {
       `  2. Write its outline in ${layout.outline}.`,
       `  3. Add a theory file with 'just new-topic <category>/<name>'. It goes to ${theoryIndex}.`,
       `  4. Write questions in ${parsed.certification.banks[0]?.file ?? layout.questions}.`,
-      "  5. Run 'just content-build' and 'just check-content', then 'just up'.",
+      "  5. Run 'just format', 'just content-build', and 'just check-content', then 'just up'.",
     ].join("\n"),
   );
 });
@@ -549,7 +617,7 @@ export const newTopic = Effect.fn("newTopic")(function* (
       "Next:",
       "  1. Write the sections of the file. The comments in it say what each one holds.",
       `  2. List the IDs of the outline items it covers in its 'outline' key. They are in ${layout.outline}.`,
-      "  3. Run 'just content-build' and 'just check-content'.",
+      "  3. Run 'just format', 'just content-build', and 'just check-content'.",
     ].join("\n"),
   );
 });
@@ -590,6 +658,6 @@ export const newBank = Effect.fn("newBank")(function* (
   yield* Console.log(`added bank ${prefix} to ${layout.certification}`);
   yield* createFile(path, bankText(yield* readTemplate(BANK_TEMPLATE), bank));
   return yield* Console.log(
-    `Next: write questions in ${path}, with the IDs ${prefix}-001, ${prefix}-002, and so on. Then run 'just check-content'.`,
+    `Next: write questions in ${path}, with the IDs ${prefix}-001, ${prefix}-002, and so on. Then run 'just format', 'just content-build', and 'just check-content'.`,
   );
 });

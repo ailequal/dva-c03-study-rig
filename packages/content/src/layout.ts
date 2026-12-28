@@ -60,4 +60,4 @@ export const isTheoryFile = (path: string): boolean => {
 export const topicLinkPrefix = `${posix.relative(layout.questions, layout.theory)}/`;
 
 /** Name of the generator, written into the header of every generated file. */
-export const generatorCommand = "npm run content";
+export const generatorCommand = "just content-build";

@@ -32,6 +32,14 @@ import {
   validateMeta,
 } from "./theory.ts";
 
+/**
+ * The day after a `YYYY-MM-DD` day. `today` is a day in UTC, and the day of an
+ * author east of it is one ahead for some hours. So a date counts as "in the
+ * future" only from the day after tomorrow in UTC.
+ */
+const dayAfter = (day: string): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 /** Checks that apply to every Markdown file. */
 export const checkMarkdownFile = (
   path: string,
@@ -120,7 +128,7 @@ export const checkTheoryFile = (
       report(`invalid frontmatter: ${meta.failure}`);
     } else if (!isCalendarDate(meta.success.last_verified)) {
       report(`last_verified ${meta.success.last_verified} is not a calendar date`);
-    } else if (today !== undefined && meta.success.last_verified > today) {
+    } else if (today !== undefined && meta.success.last_verified > dayAfter(today)) {
       report(`last_verified ${meta.success.last_verified} is in the future`);
     }
     if (Result.isSuccess(meta)) {

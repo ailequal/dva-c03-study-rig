@@ -11,7 +11,16 @@ import { afterEach, beforeEach, expect } from "vitest";
 import { buildCards } from "../src/cards.ts";
 import { DEFAULT_SECTIONS, FIXED_SECTIONS, parseCertification } from "../src/certification.ts";
 import { checkMarkdownFile, checkTheoryFile } from "../src/checks.ts";
-import { buildDocs, checkDocs, checkQuestions, init, newBank, newTopic } from "../src/commands.ts";
+import {
+  buildAll,
+  buildDocs,
+  checkAllCommand,
+  checkDocs,
+  checkQuestions,
+  init,
+  newBank,
+  newTopic,
+} from "../src/commands.ts";
 import { Formatter } from "../src/formatter.ts";
 import { GENERATED_MARK } from "../src/generate.ts";
 import { layout } from "../src/layout.ts";
@@ -438,6 +447,39 @@ describe("the path in outline order", () => {
       write(layout.outlinePath, "# My own order\n");
       yield* buildDocs.pipe(run);
       assert.strictEqual(read(layout.outlinePath), "# My own order\n");
+    }).pipe(run),
+  );
+});
+
+describe("the check of the generated files", () => {
+  beforeEach(() => {
+    write(layout.certification, `draft: true\n${CERTIFICATION_TEXT}`);
+    write(layout.outline, OUTLINE_TEXT);
+  });
+
+  it.effect("passes on a new kit, where nothing was built yet", () =>
+    Effect.gen(function* () {
+      yield* today;
+      yield* init;
+      yield* checkAllCommand.pipe(run);
+    }).pipe(run),
+  );
+
+  it.effect("fails until the build ran, and again after a theory file changed", () =>
+    Effect.gen(function* () {
+      yield* today;
+      yield* init;
+      yield* newTopic("basics/commits", Option.none());
+      // Three cheatsheets, the theory index, and the path in outline order.
+      const unbuilt = yield* Effect.flip(checkAllCommand.pipe(run));
+      assert.deepInclude(unbuilt, { _tag: "ProblemsFound", count: 5 });
+      yield* buildAll.pipe(run);
+      yield* checkAllCommand.pipe(run);
+
+      write(TOPIC_PATH, read(TOPIC_PATH).replace("title: Commits", "title: Commit basics"));
+      const changed = yield* Effect.flip(checkAllCommand.pipe(run));
+      // The title is in every generated file: the three sheets, the index, and the path.
+      assert.deepInclude(changed, { _tag: "ProblemsFound", count: 5 });
     }).pipe(run),
   );
 });

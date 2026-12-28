@@ -44,7 +44,8 @@ export class CertificationError extends Schema.TaggedError<CertificationError>()
   { path: Schema.String, problems: Schema.Array(Schema.String) },
 ) {
   override get [CliError.userMessage](): string {
-    return this.problems.map((message) => `${this.path}: ${message}`).join("\n");
+    // The command line indents the first line of a message. The others follow it.
+    return this.problems.map((message) => `${this.path}: ${message}`).join("\n  ");
   }
 }
 
@@ -54,7 +55,8 @@ export class OutlineError extends Schema.TaggedError<OutlineError>()("OutlineErr
   problems: Schema.Array(Schema.String),
 }) {
   override get [CliError.userMessage](): string {
-    return this.problems.map((message) => `${this.path}: ${message}`).join("\n");
+    // The command line indents the first line of a message. The others follow it.
+    return this.problems.map((message) => `${this.path}: ${message}`).join("\n  ");
   }
 }
 

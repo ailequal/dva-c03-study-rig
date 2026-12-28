@@ -89,8 +89,10 @@ describe("checkTheoryFile", () => {
     expect(checkOnDay(withDate("2026-02-30"))).toEqual([
       "last_verified 2026-02-30 is not a calendar date",
     ]);
-    expect(checkOnDay(withDate("2026-12-10"))).toEqual([
-      "last_verified 2026-12-10 is in the future",
+    // The day after the check day passes: it is today for an author east of UTC.
+    expect(checkOnDay(withDate("2026-12-10"))).toEqual([]);
+    expect(checkOnDay(withDate("2026-12-11"))).toEqual([
+      "last_verified 2026-12-11 is in the future",
     ]);
     expect(checkOnDay(withDate("Dec 9, 2026"))[0]).toMatch(/^invalid frontmatter/);
     expect(checkOnDay(withDate("2026-12-01", "\nrecheck_days: 30"))).toEqual([]);
