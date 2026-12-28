@@ -21,9 +21,9 @@ const STEPS: ReadonlyArray<{
     code: "just new-topic general/my-topic",
   },
   {
-    title: "Check, then start again",
-    text: "The check reports every file that breaks a format rule. The second command builds the application with your content, and this page becomes your home page.",
-    code: "just check-content && just up",
+    title: "Build, check, then start again",
+    text: "The routine after every change: format the files, regenerate the review sheets, check every format rule, and build the application with your content. This page then becomes your home page.",
+    code: "just format\njust content-build\njust check-content\njust up",
   },
 ];
 
