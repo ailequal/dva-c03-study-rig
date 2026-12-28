@@ -6,6 +6,8 @@
 
 set minimum-version := '1.55.0'
 set default-list
+# A recipe prints its result, not the Docker command behind it.
+set quiet
 # A `.env` file next to this one may hold WEB_PORT and DEMO_PORT. Docker Compose reads it too.
 set dotenv-load
 
@@ -126,22 +128,22 @@ all: content-build check
 # Lint the code with Oxlint, including the type-aware rules
 [group('check')]
 lint:
-    {{ tools }} npm run lint
+    {{ tools }} npm run --silent lint
 
 # Check the formatting of code and Markdown without changing files
 [group('check')]
 format-check:
-    {{ tools }} npm run format:check
+    {{ tools }} npm run --silent format:check
 
 # Type-check every package
 [group('check')]
 typecheck:
-    {{ tools }} npm run typecheck
+    {{ tools }} npm run --silent typecheck
 
 # Run the unit tests
 [group('check')]
 test:
-    {{ tools }} npm run test
+    {{ tools }} npm run --silent test
 
 # Run the end-to-end tests against a fresh production container with empty progress
 [group('check')]
@@ -153,7 +155,7 @@ test-e2e: ensure-deps
 # Format code and Markdown with Oxfmt
 [group('check')]
 format:
-    {{ tools }} npm run format
+    {{ tools }} npm run --silent format
 
 # Format the given files with Oxfmt
 [group('check')]
@@ -165,7 +167,7 @@ format-md +paths:
 init: ensure-deps
     {{ content }} init
 
-# Create a theory file from the template, for example `just new-topic networking/dns "DNS records"`
+# Create a theory file from the template, for example `just new-topic units/base-units "The seven base units"`
 [group('content')]
 new-topic topic title="": ensure-deps
     {{ content }} new-topic {{ quote(topic) }} {{ if title == "" { "" } else { quote(title) } }}
