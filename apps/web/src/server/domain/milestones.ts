@@ -7,8 +7,8 @@ import type { TileLevel } from "./tiles";
 
 /** The words of a certification that the milestone titles use. */
 export interface MilestoneWords {
-  /** The plural name of the tile level in lower case, such as `tasks`. */
-  readonly groups: string;
+  /** True when the tiles of the home page are the items of the first level. */
+  readonly tilesAreDomains: boolean;
   /** The singular name of the first level in lower case, such as `domain`. */
   readonly domain: string;
   /** The pass mark of the exam simulation in percent. */
@@ -43,10 +43,9 @@ export const milestonesOf = (
   { key: "all-groups-started", title: `Every tile started` },
   {
     key: "domain-strong",
-    title:
-      words.groups === `${words.domain}s`
-        ? `One ${words.domain} strong`
-        : `Every tile of one ${words.domain} strong`,
+    title: words.tilesAreDomains
+      ? `One ${words.domain} strong`
+      : `Every tile of one ${words.domain} strong`,
   },
 ];
 export type MilestoneKey = (typeof MILESTONE_KEYS)[number];

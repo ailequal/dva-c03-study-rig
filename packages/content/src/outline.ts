@@ -188,7 +188,8 @@ export const parseOutline = (
   if (weighted && exact && weights.size === first.length && Math.abs(total - 100) > 0.001) {
     problems.push(`the weights add up to ${total}%, expected 100%`);
   }
-  if (weighted && total <= 0) {
+  // Ranges and approximate weights are scaled, which needs a sum above zero.
+  if (weighted && !exact && total <= 0) {
     problems.push("the weights add up to 0%");
   }
   for (const node of nodes) {

@@ -402,7 +402,7 @@ export class Catalog extends Context.Service<
       }
       if (loaded.banks.problems.length > 0) {
         yield* Effect.logWarning(
-          `The question banks have ${loaded.banks.problems.length} problems. The questions they name are left out. Run just check-questions.`,
+          `The question banks have ${loaded.banks.problems.length} problems. The questions they name are left out. Run just check-content.`,
           loaded.banks.problems.slice(0, 5).map(formatProblem),
         );
       }
@@ -449,13 +449,13 @@ export class Catalog extends Context.Service<
 
       if (loaded.studyPaths.problems.length > 0) {
         yield* Effect.logWarning(
-          `The study paths have ${loaded.studyPaths.problems.length} problems. Run just check-docs.`,
+          `The study paths have ${loaded.studyPaths.problems.length} problems. Run just check-content.`,
           loaded.studyPaths.problems.slice(0, 5).map(formatProblem),
         );
       }
       if (loaded.puzzles.problems.length > 0) {
         yield* Effect.logWarning(
-          `The ordering puzzles have ${loaded.puzzles.problems.length} problems. Run just check-questions.`,
+          `The ordering puzzles have ${loaded.puzzles.problems.length} problems. Run just check-content.`,
           loaded.puzzles.problems.slice(0, 5).map(formatProblem),
         );
       }
@@ -482,7 +482,7 @@ export class Catalog extends Context.Service<
       );
       if (loaded.bugs.problems.length > 0) {
         yield* Effect.logWarning(
-          `The find-the-bug snippets have ${loaded.bugs.problems.length} problems. Run just check-questions.`,
+          `The find-the-bug snippets have ${loaded.bugs.problems.length} problems. Run just check-content.`,
           loaded.bugs.problems.slice(0, 5).map(formatProblem),
         );
       }
@@ -512,7 +512,7 @@ export class Catalog extends Context.Service<
       );
       if (loaded.quickPickItems.problems.length > 0) {
         yield* Effect.logWarning(
-          `The quick pick items have ${loaded.quickPickItems.problems.length} problems. Run just check-questions.`,
+          `The quick pick items have ${loaded.quickPickItems.problems.length} problems. Run just check-content.`,
           loaded.quickPickItems.problems.slice(0, 5).map(formatProblem),
         );
       }
@@ -540,7 +540,7 @@ export class Catalog extends Context.Service<
       );
       if (loaded.matchingSets.problems.length > 0) {
         yield* Effect.logWarning(
-          `The matching sets have ${loaded.matchingSets.problems.length} problems. Run just check-questions.`,
+          `The matching sets have ${loaded.matchingSets.problems.length} problems. Run just check-content.`,
           loaded.matchingSets.problems.slice(0, 5).map(formatProblem),
         );
       }
@@ -573,7 +573,7 @@ export class Catalog extends Context.Service<
       const cardSet = buildCards(loaded.theory);
       if (cardSet.problems.length > 0) {
         yield* Effect.logWarning(
-          `The flashcards have ${cardSet.problems.length} problems. Run just check-docs.`,
+          `The flashcards have ${cardSet.problems.length} problems. Run just check-content.`,
           cardSet.problems.slice(0, 5).map(formatProblem),
         );
       }

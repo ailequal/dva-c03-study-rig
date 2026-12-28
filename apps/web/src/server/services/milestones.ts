@@ -100,9 +100,7 @@ export class Milestones extends Context.Service<
 
       const list = Effect.map(stored, (known) =>
         milestonesOf({
-          groups: (
-            catalog.outline.levels[catalog.outline.groupLevel - 1]?.plural ?? "tiles"
-          ).toLowerCase(),
+          tilesAreDomains: catalog.outline.groupLevel === 1,
           domain: (catalog.outline.levels[0]?.label ?? "domain").toLowerCase(),
           passPercent: catalog.certification.exam.passPercent,
         }).map((milestone) => ({
