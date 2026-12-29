@@ -9,10 +9,6 @@ app_title: DVA-C03 study-rig
 # The version of the content. It rises when a change to the content is published.
 content_version: 1.0.0
 
-# True while the content is being written. The checks then accept an outline
-# item without a theory file, and a question bank without questions.
-draft: true
-
 outline:
   # The levels of the official exam guide. The home page shows one tile per Task.
   levels: [Domain, Task, Skill]

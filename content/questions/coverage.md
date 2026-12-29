@@ -10,10 +10,10 @@ Shares are of the questions that map to the outline.
 
 | Domain                              | Weight | Practice questions |
 | ----------------------------------- | ------ | ------------------ |
-| 1. Development with AWS Services    | 30%    | 0                  |
-| 2. Security                         | 26%    | 0                  |
-| 3. Testing and Deployment           | 22%    | 0                  |
-| 4. Troubleshooting and Optimization | 22%    | 0                  |
+| 1. Development with AWS Services    | 30%    | 85 (27.6%)         |
+| 2. Security                         | 26%    | 82 (26.6%)         |
+| 3. Testing and Deployment           | 22%    | 79 (25.6%)         |
+| 4. Troubleshooting and Optimization | 22%    | 62 (20.1%)         |
 
 Questions outside the outline (background knowledge): 0 in Practice questions.
 
@@ -23,117 +23,117 @@ Questions outside the outline are in the last row.
 
 | Task | Name                                                                                                                | Practice questions |
 | ---- | ------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| 1.1  | Develop code for applications that are hosted on AWS                                                                | 0                  |
-| 1.2  | Develop code for AWS Lambda                                                                                         | 0                  |
-| 1.3  | Use data stores during application development                                                                      | 0                  |
-| 2.1  | Implement authentication and authorization mechanisms for applications and AWS services                             | 0                  |
-| 2.2  | Implement encryption and manage sensitive data by using AWS services                                                | 0                  |
-| 2.3  | Identify and mitigate security risks associated with using and integrating AI services into application development | 0                  |
-| 3.1  | Prepare application artifacts to be deployed to AWS                                                                 | 0                  |
-| 3.2  | Implement and automate application testing in AWS environments                                                      | 0                  |
-| 3.3  | Deploy code by using AWS continuous integration and continuous delivery (CI/CD) services                            | 0                  |
-| 4.1  | Assist in a root cause analysis                                                                                     | 0                  |
-| 4.2  | Apply logging, monitoring, and observability best practices                                                         | 0                  |
-| 4.3  | Optimize applications by using AWS services and features                                                            | 0                  |
+| 1.1  | Develop code for applications that are hosted on AWS                                                                | 43                 |
+| 1.2  | Develop code for AWS Lambda                                                                                         | 22                 |
+| 1.3  | Use data stores during application development                                                                      | 20                 |
+| 2.1  | Implement authentication and authorization mechanisms for applications and AWS services                             | 28                 |
+| 2.2  | Implement encryption and manage sensitive data by using AWS services                                                | 25                 |
+| 2.3  | Identify and mitigate security risks associated with using and integrating AI services into application development | 29                 |
+| 3.1  | Prepare application artifacts to be deployed to AWS                                                                 | 18                 |
+| 3.2  | Implement and automate application testing in AWS environments                                                      | 27                 |
+| 3.3  | Deploy code by using AWS continuous integration and continuous delivery (CI/CD) services                            | 34                 |
+| 4.1  | Assist in a root cause analysis                                                                                     | 23                 |
+| 4.2  | Apply logging, monitoring, and observability best practices                                                         | 18                 |
+| 4.3  | Optimize applications by using AWS services and features                                                            | 21                 |
 | none | Background knowledge                                                                                                | 0                  |
 
 ## Skills
 
 ### Domain 1: Development with AWS Services
 
-| Skill  | New | Practice questions | Question IDs |
-| ------ | --- | ------------------ | ------------ |
-| 1.1.1  |     | 0                  | none         |
-| 1.1.2  |     | 0                  | none         |
-| 1.1.3  |     | 0                  | none         |
-| 1.1.4  |     | 0                  | none         |
-| 1.1.5  |     | 0                  | none         |
-| 1.1.6  |     | 0                  | none         |
-| 1.1.7  |     | 0                  | none         |
-| 1.1.8  |     | 0                  | none         |
-| 1.1.9  | yes | 0                  | none         |
-| 1.1.10 | yes | 0                  | none         |
-| 1.2.1  |     | 0                  | none         |
-| 1.2.2  |     | 0                  | none         |
-| 1.2.3  |     | 0                  | none         |
-| 1.2.4  |     | 0                  | none         |
-| 1.3.1  |     | 0                  | none         |
-| 1.3.2  |     | 0                  | none         |
-| 1.3.3  |     | 0                  | none         |
-| 1.3.4  |     | 0                  | none         |
+| Skill  | New | Practice questions | Question IDs                                                  |
+| ------ | --- | ------------------ | ------------------------------------------------------------- |
+| 1.1.1  |     | 3                  | Q-001, Q-239, Q-240                                           |
+| 1.1.2  |     | 4                  | Q-002, Q-171, Q-172, Q-273                                    |
+| 1.1.3  |     | 5                  | Q-003, Q-004, Q-154, Q-251, Q-252                             |
+| 1.1.4  |     | 4                  | Q-005, Q-006, Q-155, Q-156                                    |
+| 1.1.5  |     | 4                  | Q-007, Q-008, Q-143, Q-144                                    |
+| 1.1.6  |     | 5                  | Q-009, Q-010, Q-173, Q-174, Q-272                             |
+| 1.1.7  |     | 4                  | Q-011, Q-145, Q-146, Q-264                                    |
+| 1.1.8  |     | 5                  | Q-012, Q-013, Q-148, Q-149, Q-274                             |
+| 1.1.9  | yes | 4                  | Q-014, Q-015, Q-175, Q-176                                    |
+| 1.1.10 | yes | 5                  | Q-016, Q-017, Q-018, Q-166, Q-167                             |
+| 1.2.1  |     | 5                  | Q-019, Q-177, Q-178, Q-179, Q-229                             |
+| 1.2.2  |     | 5                  | Q-020, Q-021, Q-230, Q-231, Q-232                             |
+| 1.2.3  |     | 6                  | Q-022, Q-023, Q-151, Q-233, Q-234, Q-235                      |
+| 1.2.4  |     | 6                  | Q-024, Q-025, Q-150, Q-236, Q-237, Q-238                      |
+| 1.3.1  |     | 4                  | Q-026, Q-147, Q-217, Q-218                                    |
+| 1.3.2  |     | 4                  | Q-027, Q-219, Q-220, Q-221                                    |
+| 1.3.3  |     | 3                  | Q-028, Q-222, Q-223                                           |
+| 1.3.4  |     | 9                  | Q-029, Q-030, Q-141, Q-142, Q-224, Q-225, Q-226, Q-227, Q-228 |
 
 ### Domain 2: Security
 
-| Skill | New | Practice questions | Question IDs |
-| ----- | --- | ------------------ | ------------ |
-| 2.1.1 |     | 0                  | none         |
-| 2.1.2 |     | 0                  | none         |
-| 2.1.3 |     | 0                  | none         |
-| 2.1.4 | yes | 0                  | none         |
-| 2.1.5 |     | 0                  | none         |
-| 2.1.6 |     | 0                  | none         |
-| 2.1.7 |     | 0                  | none         |
-| 2.2.1 |     | 0                  | none         |
-| 2.2.2 |     | 0                  | none         |
-| 2.2.3 |     | 0                  | none         |
-| 2.2.4 |     | 0                  | none         |
-| 2.2.5 |     | 0                  | none         |
-| 2.2.6 |     | 0                  | none         |
-| 2.2.7 |     | 0                  | none         |
-| 2.3.1 | yes | 0                  | none         |
-| 2.3.2 | yes | 0                  | none         |
-| 2.3.3 | yes | 0                  | none         |
-| 2.3.4 | yes | 0                  | none         |
-| 2.3.5 | yes | 0                  | none         |
+| Skill | New | Practice questions | Question IDs                             |
+| ----- | --- | ------------------ | ---------------------------------------- |
+| 2.1.1 |     | 4                  | Q-031, Q-241, Q-242, Q-243               |
+| 2.1.2 |     | 3                  | Q-032, Q-114, Q-115                      |
+| 2.1.3 |     | 4                  | Q-033, Q-244, Q-245, Q-246               |
+| 2.1.4 | yes | 5                  | Q-034, Q-035, Q-247, Q-248, Q-249        |
+| 2.1.5 |     | 4                  | Q-036, Q-180, Q-181, Q-250               |
+| 2.1.6 |     | 5                  | Q-037, Q-038, Q-111, Q-112, Q-113        |
+| 2.1.7 |     | 3                  | Q-039, Q-116, Q-117                      |
+| 2.2.1 |     | 4                  | Q-040, Q-118, Q-253, Q-254               |
+| 2.2.2 |     | 3                  | Q-041, Q-182, Q-183                      |
+| 2.2.3 |     | 3                  | Q-042, Q-255, Q-256                      |
+| 2.2.4 |     | 3                  | Q-043, Q-257, Q-258                      |
+| 2.2.5 |     | 4                  | Q-044, Q-184, Q-185, Q-186               |
+| 2.2.6 |     | 4                  | Q-045, Q-187, Q-188, Q-189               |
+| 2.2.7 |     | 4                  | Q-046, Q-047, Q-259, Q-260               |
+| 2.3.1 | yes | 6                  | Q-048, Q-049, Q-168, Q-263, Q-289, Q-290 |
+| 2.3.2 | yes | 6                  | Q-050, Q-051, Q-190, Q-191, Q-291, Q-292 |
+| 2.3.3 | yes | 6                  | Q-052, Q-053, Q-169, Q-261, Q-293, Q-294 |
+| 2.3.4 | yes | 6                  | Q-054, Q-055, Q-056, Q-262, Q-295, Q-296 |
+| 2.3.5 | yes | 5                  | Q-057, Q-058, Q-170, Q-297, Q-298        |
 
 ### Domain 3: Testing and Deployment
 
-| Skill | New | Practice questions | Question IDs |
-| ----- | --- | ------------------ | ------------ |
-| 3.1.1 |     | 0                  | none         |
-| 3.1.2 | yes | 0                  | none         |
-| 3.1.3 |     | 0                  | none         |
-| 3.1.4 |     | 0                  | none         |
-| 3.1.5 |     | 0                  | none         |
-| 3.2.1 |     | 0                  | none         |
-| 3.2.2 |     | 0                  | none         |
-| 3.2.3 |     | 0                  | none         |
-| 3.2.4 |     | 0                  | none         |
-| 3.2.5 | yes | 0                  | none         |
-| 3.3.1 |     | 0                  | none         |
-| 3.3.2 | yes | 0                  | none         |
-| 3.3.3 |     | 0                  | none         |
-| 3.3.4 |     | 0                  | none         |
-| 3.3.5 |     | 0                  | none         |
-| 3.3.6 |     | 0                  | none         |
-| 3.3.7 |     | 0                  | none         |
-| 3.3.8 |     | 0                  | none         |
-| 3.3.9 | yes | 0                  | none         |
+| Skill | New | Practice questions | Question IDs                             |
+| ----- | --- | ------------------ | ---------------------------------------- |
+| 3.1.1 |     | 3                  | Q-059, Q-127, Q-128                      |
+| 3.1.2 | yes | 5                  | Q-060, Q-061, Q-134, Q-135, Q-136        |
+| 3.1.3 |     | 4                  | Q-062, Q-192, Q-193, Q-194               |
+| 3.1.4 |     | 3                  | Q-063, Q-125, Q-126                      |
+| 3.1.5 |     | 3                  | Q-064, Q-265, Q-266                      |
+| 3.2.1 |     | 5                  | Q-065, Q-123, Q-124, Q-299, Q-300        |
+| 3.2.2 |     | 6                  | Q-066, Q-157, Q-195, Q-196, Q-301, Q-302 |
+| 3.2.3 |     | 5                  | Q-067, Q-158, Q-159, Q-303, Q-304        |
+| 3.2.4 |     | 5                  | Q-068, Q-267, Q-268, Q-305, Q-306        |
+| 3.2.5 | yes | 6                  | Q-069, Q-070, Q-197, Q-198, Q-307, Q-308 |
+| 3.3.1 |     | 4                  | Q-071, Q-199, Q-200, Q-201               |
+| 3.3.2 | yes | 5                  | Q-072, Q-073, Q-074, Q-137, Q-138        |
+| 3.3.3 |     | 4                  | Q-075, Q-076, Q-119, Q-120               |
+| 3.3.4 |     | 4                  | Q-077, Q-078, Q-129, Q-130               |
+| 3.3.5 |     | 3                  | Q-079, Q-131, Q-269                      |
+| 3.3.6 |     | 3                  | Q-080, Q-270, Q-271                      |
+| 3.3.7 |     | 3                  | Q-081, Q-121, Q-122                      |
+| 3.3.8 |     | 4                  | Q-082, Q-132, Q-202, Q-203               |
+| 3.3.9 | yes | 4                  | Q-083, Q-084, Q-204, Q-205               |
 
 ### Domain 4: Troubleshooting and Optimization
 
-| Skill | New | Practice questions | Question IDs |
-| ----- | --- | ------------------ | ------------ |
-| 4.1.1 |     | 0                  | none         |
-| 4.1.2 |     | 0                  | none         |
-| 4.1.3 |     | 0                  | none         |
-| 4.1.4 |     | 0                  | none         |
-| 4.1.5 | yes | 0                  | none         |
-| 4.2.1 |     | 0                  | none         |
-| 4.2.2 |     | 0                  | none         |
-| 4.2.3 |     | 0                  | none         |
-| 4.2.4 |     | 0                  | none         |
-| 4.2.5 |     | 0                  | none         |
-| 4.3.1 |     | 0                  | none         |
-| 4.3.2 |     | 0                  | none         |
-| 4.3.3 |     | 0                  | none         |
-| 4.3.4 |     | 0                  | none         |
-| 4.3.5 |     | 0                  | none         |
-| 4.3.6 | yes | 0                  | none         |
+| Skill | New | Practice questions | Question IDs                      |
+| ----- | --- | ------------------ | --------------------------------- |
+| 4.1.1 |     | 5                  | Q-085, Q-086, Q-275, Q-276, Q-277 |
+| 4.1.2 |     | 4                  | Q-087, Q-088, Q-164, Q-206        |
+| 4.1.3 |     | 5                  | Q-089, Q-090, Q-160, Q-161, Q-207 |
+| 4.1.4 |     | 5                  | Q-091, Q-092, Q-133, Q-208, Q-278 |
+| 4.1.5 | yes | 4                  | Q-093, Q-094, Q-209, Q-210        |
+| 4.2.1 |     | 4                  | Q-095, Q-211, Q-279, Q-280        |
+| 4.2.2 |     | 4                  | Q-096, Q-097, Q-162, Q-163        |
+| 4.2.3 |     | 4                  | Q-098, Q-212, Q-281, Q-282        |
+| 4.2.4 |     | 3                  | Q-099, Q-100, Q-283               |
+| 4.2.5 |     | 3                  | Q-101, Q-139, Q-140               |
+| 4.3.1 |     | 4                  | Q-102, Q-103, Q-284, Q-285        |
+| 4.3.2 |     | 3                  | Q-104, Q-213, Q-214               |
+| 4.3.3 |     | 4                  | Q-105, Q-152, Q-153, Q-288        |
+| 4.3.4 |     | 4                  | Q-106, Q-107, Q-286, Q-287        |
+| 4.3.5 |     | 3                  | Q-108, Q-165, Q-215               |
+| 4.3.6 | yes | 3                  | Q-109, Q-110, Q-216               |
 
 ## Skills without a question
 
-1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.1.9, 1.1.10, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.2.5, 2.2.6, 2.2.7, 2.3.1, 2.3.2, 2.3.3, 2.3.4, 2.3.5, 3.1.1, 3.1.2, 3.1.3, 3.1.4, 3.1.5, 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.2.5, 3.3.1, 3.3.2, 3.3.3, 3.3.4, 3.3.5, 3.3.6, 3.3.7, 3.3.8, 3.3.9, 4.1.1, 4.1.2, 4.1.3, 4.1.4, 4.1.5, 4.2.1, 4.2.2, 4.2.3, 4.2.4, 4.2.5, 4.3.1, 4.3.2, 4.3.3, 4.3.4, 4.3.5, 4.3.6
+None.
 
 ## Status
 
@@ -143,4 +143,4 @@ Questions outside the outline are in the last row.
 | `corrected` | 0                  |
 | `updated`   | 0                  |
 | `legacy`    | 0                  |
-| `new`       | 0                  |
+| `new`       | 308                |
