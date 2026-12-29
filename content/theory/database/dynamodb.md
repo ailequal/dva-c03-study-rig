@@ -9,7 +9,7 @@ last_verified: 2026-12-24
 
 # Amazon DynamoDB
 
-Amazon DynamoDB is a serverless key-value and document database with single-digit millisecond latency at any scale. It is the most tested data store on the exam: key design, capacity math, Query versus Scan, indexes, expressions, conditional writes, Streams with Lambda, DAX, TTL, and throttling.
+Amazon DynamoDB is a serverless key-value and document database with single-digit millisecond latency at any scale. The exam guide gives it a skill of its own (1.3.4): key design, capacity math, Query versus Scan, indexes, expressions, conditional writes, Streams with Lambda, DAX, TTL, and throttling.
 
 ## Core concepts
 

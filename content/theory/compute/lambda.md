@@ -23,7 +23,7 @@ last_verified: 2026-12-24
 
 # AWS Lambda
 
-AWS Lambda runs your code in response to events without servers to manage, and bills per request and per millisecond of duration. It is the most tested service in the exam. Questions cover invocation models and retries, event source mappings, concurrency and throttling, configuration limits, versions and aliases, VPC access, permissions, and error handling with destinations and dead-letter queues.
+AWS Lambda runs your code in response to events without servers to manage, and bills per request and per millisecond of duration. The exam guide gives it a task of its own (1.2), and skills of three domains name it. Questions cover invocation models and retries, event source mappings, concurrency and throttling, configuration limits, versions and aliases, VPC access, permissions, and error handling with destinations and dead-letter queues.
 
 ## Core concepts
 

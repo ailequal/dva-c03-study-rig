@@ -131,7 +131,7 @@ AWS Copilot is not on the list, but skill 3.2.4 names "AWS Copilot environments"
 
 ## Out of scope
 
-Services that AWS excludes. A question does not ask how to use them. When one of them shows up as an option, it is not the answer.
+Services that the exam guide lists as out of scope. Do not expect a question about how to use them.
 
 | Category                  | Service                           |
 | ------------------------- | --------------------------------- |

@@ -142,4 +142,4 @@ The whole task is new in DVA-C03.
 
 The guide lists these categories as possible exam content: analytics, application integration, compute, containers, database, developer tools, ML and AI, management and governance, networking and content delivery, security, identity, and compliance, storage.
 
-The services of each category are in [Services in scope](services-in-scope.md).
+The services of each category are in [Services in scope](services-in-scope.md). [Changes from DVA-C02](changes-from-dva-c02.md) says what the version before had.

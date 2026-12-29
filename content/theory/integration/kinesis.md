@@ -183,7 +183,7 @@ Amazon Data Firehose is the current name of Amazon Kinesis Data Firehose (rename
     {
       "recordId": "49546986683135544286507457936321625675700192471156785154",
       "result": "Ok",
-      "data": "eyJwYWdlIjoiL2NhcnQiLCJjb3VudHJ5IjoiSVQifQo="
+      "data": "eyJwYWdlIjoiL2NhcnQiLCJjb3VudHJ5IjoiVVMifQo="
     }
   ]
 }

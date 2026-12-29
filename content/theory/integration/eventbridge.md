@@ -120,7 +120,7 @@ Events with `detail-type` `AWS API Call via CloudTrail` need a CloudTrail trail 
 ```bash
 aws scheduler create-schedule --name nightly-report \
   --schedule-expression "cron(0 2 * * ? *)" \
-  --schedule-expression-timezone "Europe/Rome" \
+  --schedule-expression-timezone "America/New_York" \
   --flexible-time-window '{"Mode": "OFF"}' \
   --target '{"Arn": "arn:aws:lambda:eu-west-1:123456789012:function:report", "RoleArn": "arn:aws:iam::123456789012:role/scheduler-invoke"}'
 ```

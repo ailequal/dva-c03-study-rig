@@ -25,6 +25,8 @@ Each file was checked against the AWS documentation on the date in its `last_ver
 
 AWS changes limits, names, and defaults often. The AWS documentation is the authority: when a file and the documentation differ, the documentation is right. Where a current value differs from what older study material says, the file states both.
 
+The sentences that say what the exam asks, covers, or tests are a reading of the exam guide and of its skills. They are not reports from the exam, and AWS does not publish what its questions cover.
+
 `priority` in a file is a judgment from the wording of the exam guide and the weights of the domains. AWS does not publish weights per service.
 
 ## Index

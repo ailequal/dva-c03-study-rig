@@ -665,7 +665,7 @@ Messages from one SQS queue must be filtered, enriched, then sent to one Step Fu
 
 ## QP-034
 
-A Lambda function must run once, at 09:00 on 15 March in the Europe/Rome time zone, and never again.
+A Lambda function must run once, at 09:00 on 15 March in the America/New_York time zone, and never again.
 
 - A. An EventBridge Scheduler one-time schedule
 - B. An SQS delay queue with a message timer
