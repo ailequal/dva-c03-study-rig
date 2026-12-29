@@ -23,3 +23,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Backup, restore, and reset of the study progress.
 - The documentation: a tutorial, guides, and references in `docs/`.
 - A GitHub Actions workflow that runs the checks and the end-to-end tests on Linux.
+
+[Unreleased]: https://github.com/ailequal/study-rig/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ailequal/study-rig/releases/tag/v0.1.0

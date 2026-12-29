@@ -166,7 +166,7 @@ A release is a version in four places, and a tag. A unit test fails while the pl
 
 1. Set the new version in `package.json`, `apps/web/package.json`, and `packages/content/package.json`, and as the default of `APP_VERSION` in `compose.yaml`.
 2. Run `npm install` in `just shell`, so that `package-lock.json` follows.
-3. In `CHANGELOG.md`, move the entries of `## [Unreleased]` under a new heading with the version and the date, such as `## [0.2.0] - 2027-01-15`. Leave `## [Unreleased]` in place, empty.
+3. In `CHANGELOG.md`, move the entries of `## [Unreleased]` under a new heading with the version and the date, such as `## [0.2.0] - 2027-01-15`. Leave `## [Unreleased]` in place, empty. At the end of the file, add the link of the new version and point the link of `Unreleased` to the new tag.
 4. Run `just check` and `just test-e2e`.
 5. Commit, then tag the commit with the version and a leading `v`, such as `v0.2.0`. [Updating](docs/updating.md) tells the owners of kits to merge these tags.
 
@@ -174,7 +174,7 @@ While the version starts with `0.`, any release may change a format or a command
 
 ## Bugs and proposals
 
-Report a bug or propose a change in the issue tracker of the repository.
+Report a bug or propose a change in the [issue tracker of the repository](https://github.com/ailequal/study-rig/issues).
 
 For a bug, give the command that you ran, its output, what you expected, and the versions of Docker and just. For a proposal, describe the problem first, then the change that you have in mind.
 

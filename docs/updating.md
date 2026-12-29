@@ -7,7 +7,7 @@ Your work is in two places that an update never touches: the content in `content
 ## Before you update
 
 1. Find the version of the template in your kit. It is the `version` in `package.json` in the root of the kit. The footer of the home page shows it too, as "version", next to the "content version", which is yours.
-2. Read `CHANGELOG.md` on the page of the template on GitHub, from your version to the newest one. The copy in your kit ends at your version. A change marked **Breaking** needs an action from you, and the entry says which.
+2. Read the [`CHANGELOG.md` of the template](https://github.com/ailequal/study-rig/blob/main/CHANGELOG.md), from your version to the newest one. The copy in your kit ends at your version. A change marked **Breaking** needs an action from you, and the entry says which.
 3. Back up your progress: `just db-backup`.
 4. Commit your work, so that the update starts from a clean state: `git status` must show nothing to commit.
 
@@ -16,11 +16,11 @@ Your work is in two places that an update never touches: the content in `content
 Do this once per kit. It adds the template as a second remote, named `template`:
 
 ```bash
-git remote add template <address of the study-rig repository>
+git remote add template https://github.com/ailequal/study-rig.git
 git fetch template --tags
 ```
 
-The address is on the page of the `study-rig` repository on GitHub, under the button **Code**. To see the versions that exist, list the tags:
+To see the versions that exist, list the tags:
 
 ```bash
 git tag --list "v*"

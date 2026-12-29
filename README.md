@@ -40,18 +40,18 @@ On Linux with Docker Engine, the containers write to the folder of the kit as th
 ## Try the sample
 
 ```bash
-git clone <address of this repository> study-rig
+git clone https://github.com/ailequal/study-rig.git study-rig
 cd study-rig
 just demo
 ```
 
-The address of the repository is on its page on GitHub, under the button **Code**. The first run builds an image, which takes a few minutes. Then open <http://localhost:3001>: the application with the sample certification, "Git Essentials (sample exam)". The demo keeps its progress in memory, and it is gone when the demo stops.
+The first run builds an image, which takes a few minutes. Then open <http://localhost:3001>: the application with the sample certification, "Git Essentials (sample exam)". The demo keeps its progress in memory, and it is gone when the demo stops.
 
 Stop it with `just down`.
 
 ## Start your own kit
 
-1. On the page of this repository on GitHub, choose **Use this template** and create a repository named after your exam, such as `my-exam-study-rig`. Clone it.
+1. On the [page of `study-rig` on GitHub](https://github.com/ailequal/study-rig), choose **Use this template** and create a repository named after your exam, such as `my-exam-study-rig`. Clone it.
 2. Create the starting files:
 
    ```bash

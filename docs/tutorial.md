@@ -23,11 +23,9 @@ You type the commands in a terminal: the Terminal application on macOS, or any t
 Clone the `study-rig` repository into a folder named after the exam, and enter that folder:
 
 ```bash
-git clone <address of the study-rig repository> si-units-study-rig
+git clone https://github.com/ailequal/study-rig.git si-units-study-rig
 cd si-units-study-rig
 ```
-
-The address is on the page of the repository on GitHub, under the button **Code**.
 
 Run every command of this tutorial in that folder.
 
