@@ -137,3 +137,9 @@ The whole task is new in DVA-C03.
 | 3         | 3     | 19     | 4              |
 | 4         | 3     | 16     | 2              |
 | **Total** | 12    | 72     | 14             |
+
+## Technologies and concepts
+
+The guide lists these categories as possible exam content: analytics, application integration, compute, containers, database, developer tools, ML and AI, management and governance, networking and content delivery, security, identity, and compliance, storage.
+
+The services of each category are in [Services in scope](services-in-scope.md).

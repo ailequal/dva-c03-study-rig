@@ -8,7 +8,7 @@ AWS changes prices, policies, and exam details without notice. The [official pag
 
 ## Version
 
-DVA-C03 is the only version of the exam. It has been delivered since 2026-12-01. The version before it, DVA-C02, could be taken until 2026-11-30 and is retired.
+DVA-C03 is the only version of the exam. It has been delivered since 2026-12-01. The version before it, DVA-C02, could be taken until 2026-11-30 and is retired. [Changes from DVA-C02](changes-from-dva-c02.md) lists what changed.
 
 ## Format
 
@@ -53,6 +53,12 @@ The exam simulation of the application counts right answers over 65 questions an
 With 50 scored questions, the weights work out to about 15, 13, 11, and 11 scored questions per domain. This is arithmetic on the published weights, not a number that AWS publishes.
 
 [The outline](outline.md) lists every task and skill of the four domains.
+
+## Pages in this folder
+
+- [The outline](outline.md): the domains, the tasks, and the skills of the exam.
+- [Services in scope](services-in-scope.md): the AWS services that the exam guide lists as in scope and as out of scope.
+- [Changes from DVA-C02](changes-from-dva-c02.md): what changed from the version before, for readers with older material.
 
 ## What the exam does not test
 
