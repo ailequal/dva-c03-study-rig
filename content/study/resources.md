@@ -7,7 +7,8 @@ The official AWS pages were checked on 2026-11-25 and again on 2026-12-09. Items
 ## How to read this page
 
 - **Official AWS** lists what AWS itself publishes for the exam. Start there.
-- **Courses and practice exams of other providers** is a plain list. It gives the exam version that each page named on the check date, and nothing else. This kit has no tie to any provider, and it did not review their content.
+- **Courses and practice exams of other providers** is a plain list of names and addresses. This kit has no tie to any provider, and it did not review their content.
+- The notes on what an item is good for, and on what to skip, are the opinion of this kit.
 - "Free" and "Subscription" are the access levels shown on the check date.
 
 ## Official AWS
@@ -44,7 +45,7 @@ Direct links for step 3:
 
 - Domain Review: [1](https://skillbuilder.aws/learn/FY7TCAH3K2/domain-1-review-aws-certified-developer--associate-dvac03--english/ZEFBFH4Z6D), [2](https://skillbuilder.aws/learn/Y3PK9FP1BN/domain-2-review-aws-certified-developer--associate-dvac03--english/2WZXUKR9RK), [3](https://skillbuilder.aws/learn/KGCZM2PPND/domain-3-review-aws-certified-developer--associate-dvac03--english/USMRZ1644Y), [4](https://skillbuilder.aws/learn/XEB86TKC7Q/domain-4-review-aws-certified-developer--associate-dvac03--english/EM9QXUWFDJ). Instructor videos per domain. New for DVA-C03, so they cover the AI skills. Good for the gap study after material for DVA-C02.
 - Domain Practice: [1](https://skillbuilder.aws/learn/UEWNN9WQNH/domain-1-practice-aws-certified-developer--associate-dvac03--english/6WTAKDEN9U), [2](https://skillbuilder.aws/learn/5R5CYK65GE/domain-2-practice-aws-certified-developer--associate-dvac03--english/FM1BMFXNU2), [3](https://skillbuilder.aws/learn/RMXPF361ZG/domain-3-practice-aws-certified-developer--associate-dvac03--english/CDYD1RA1EJ), [4](https://skillbuilder.aws/learn/YX8HV9AH76/domain-4-practice-aws-certified-developer--associate-dvac03--english/UTRPBWQF81). Exam-style questions and flashcards per domain.
-- SimuLearn Domain Practice: [1](https://skillbuilder.aws/learn/N899F2JQNR/domain-1-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/96YJJKVKU2), [2](https://skillbuilder.aws/learn/FFXM8QN4KH/domain-2-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/HT19ECS58F), [3](https://skillbuilder.aws/learn/RE2CEUQ6G4/domain-3-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/HVPCT9JN5H), [4](https://skillbuilder.aws/learn/AJHGFJ51KM/domain-4-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/B3BR14SQRJ). A simulated customer conversation followed by a guided lab in a live console. The Domain 1 item shows a last update of 2025-04-10, so the labs predate DVA-C03 and were relabeled.
+- SimuLearn Domain Practice: [1](https://skillbuilder.aws/learn/N899F2JQNR/domain-1-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/96YJJKVKU2), [2](https://skillbuilder.aws/learn/FFXM8QN4KH/domain-2-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/HT19ECS58F), [3](https://skillbuilder.aws/learn/RE2CEUQ6G4/domain-3-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/HVPCT9JN5H), [4](https://skillbuilder.aws/learn/AJHGFJ51KM/domain-4-practice-aws-simulearn--aws-certified-developer--associate-dvac03--english/B3BR14SQRJ). A simulated customer conversation followed by a guided lab in a live console. The Domain 1 item shows a last update of 2025-04-10.
 
 The plan page also mentions the AWS Escape Room with the note "availability varies by exam". No Escape Room item is listed for DVA-C03.
 
@@ -57,7 +58,7 @@ The plan page also mentions the AWS Escape Room with the note "availability vari
 
 AWS describes Builder Labs, Cloud Quest, Jam, and SimuLearn on one page: [AWS immersive learning](https://aws.amazon.com/training/digital/immersive-learning/).
 
-- [AWS Cloud Quest: Serverless Developer](https://skillbuilder.aws/learn/5EHN168DQA/aws-cloud-quest-serverless-developer/EHKXGX5TZQ). Subscription needed. 24 hands-on assignments in a role-playing game. Last update shown: 2024-06-05, so it is version neutral and has no AI content. Good for Lambda, API Gateway, DynamoDB, and messaging practice in a real console.
+- [AWS Cloud Quest: Serverless Developer](https://skillbuilder.aws/learn/5EHN168DQA/aws-cloud-quest-serverless-developer/EHKXGX5TZQ). Subscription needed. 24 hands-on assignments in a role-playing game. Last update shown: 2024-06-05. Good for Lambda, API Gateway, DynamoDB, and messaging practice in a real console.
 - AWS SimuLearn. Subscription needed. See the four DVA-C03 Domain Practice items above. A wider set exists as the [AWS SimuLearn: Serverless Developer plan](https://skillbuilder.aws/learning-plan/9S51PG9RBK).
 - [AWS Jam - Developing](https://skillbuilder.aws/learn/71QEKZ6N38/aws-jam--developing/7YTUXSQUZ1). Listed as AWS Classroom Training, 8 hours. Cost not verified. Jam is a timed challenge format with little guidance. Good as a late test of troubleshooting skill, not as a first lab.
 - AWS Builder Labs. Guided labs in a temporary AWS account. The Exam Prep Plan includes some. A subscription is needed for most labs (not verified per lab).
@@ -131,43 +132,41 @@ Free. Version neutral unless noted. Several older whitepaper URLs now redirect, 
 
 ## Courses and practice exams of other providers
 
-The lists below name each product, its address, and the exam version that its own page named on 2026-12-09. A page that named DVA-C02 on that date may have changed since. This kit did not review the content of any of them, and it recommends none over another.
+The lists below name products of other providers and their addresses, and nothing else. This kit did not review the content of any of them, and it recommends none over another.
+
+DVA-C03 has been the only version of the exam since 2026-12-01. Check on the page of each product which version it covers, because material for DVA-C02 lacks the AI content.
 
 ### Video courses
 
-| Course                                                                                                                                                                | Exam version on its page |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| [Stephane Maarek, Ultimate AWS Certified Developer Associate](https://www.udemy.com/course/aws-certified-developer-associate-dva-c01/)                                | DVA-C02                  |
-| [Neal Davis (Digital Cloud Training), AWS Certified Developer Associate Exam Training](https://www.udemy.com/course/aws-certified-developer-associate-exam-training/) | DVA-C03                  |
-| [Adrian Cantrill, AWS Certified Developer - Associate (DVA-C03)](https://learn.cantrill.io/p/aws-certified-developer-associate-dva-c03)                               | DVA-C03                  |
-| [Tutorials Dojo, AWS Certified Developer Associate video course](https://portal.tutorialsdojo.com/courses/aws-certified-developer-associate-video-course/)            | DVA-C03                  |
-| [Dometrain (Nick Chapsas), Exam Prep: DVA-C03](https://dometrain.com/course/exam-prep-aws-certified-developer-associate-dva-c03/)                                     | DVA-C03                  |
-| [Whizlabs, AWS Certified Developer Associate](https://www.whizlabs.com/aws-developer-associate/)                                                                      | DVA-C03                  |
-| [Pluralsight (A Cloud Guru), AWS Certified Developer - Associate](https://www.pluralsight.com/paths/aws-certified-developer-associate-dva-c01)                        | DVA-C02                  |
-| [ExamPro (Andrew Brown), AWS Developer Associate](https://www.exampro.co/dva-c02)                                                                                     | DVA-C02                  |
+- [Stephane Maarek, Ultimate AWS Certified Developer Associate](https://www.udemy.com/course/aws-certified-developer-associate-dva-c01/)
+- [Neal Davis (Digital Cloud Training), AWS Certified Developer Associate Exam Training](https://www.udemy.com/course/aws-certified-developer-associate-exam-training/)
+- [Adrian Cantrill, AWS Certified Developer - Associate (DVA-C03)](https://learn.cantrill.io/p/aws-certified-developer-associate-dva-c03)
+- [Tutorials Dojo, AWS Certified Developer Associate video course](https://portal.tutorialsdojo.com/courses/aws-certified-developer-associate-video-course/)
+- [Dometrain (Nick Chapsas), Exam Prep: DVA-C03](https://dometrain.com/course/exam-prep-aws-certified-developer-associate-dva-c03/)
+- [Whizlabs, AWS Certified Developer Associate](https://www.whizlabs.com/aws-developer-associate/)
+- [Pluralsight (A Cloud Guru), AWS Certified Developer - Associate](https://www.pluralsight.com/paths/aws-certified-developer-associate-dva-c01)
+- [ExamPro (Andrew Brown), AWS Developer Associate](https://www.exampro.co/dva-c02)
 
 ### Practice exams
 
-| Product                                                                                                                                | Exam version on its page |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| [Tutorials Dojo practice exams (portal)](https://portal.tutorialsdojo.com/courses/aws-certified-developer-associate-practice-exams/)   | DVA-C03                  |
-| [Tutorials Dojo practice exams (Udemy)](https://www.udemy.com/course/aws-certified-developer-associate-practice-exams-amazon-dva-c01/) | DVA-C02                  |
-| [Maarek and Abhishek Singh practice exams](https://www.udemy.com/course/aws-certified-developer-associate-practice-tests-dva-c01/)     | DVA-C03                  |
-| [Neal Davis practice exams](https://www.udemy.com/course/aws-developer-associate-practice-exams/)                                      | DVA-C03                  |
-| [Whizlabs practice tests](https://www.whizlabs.com/aws-developer-associate/)                                                           | DVA-C03                  |
+- [Tutorials Dojo practice exams (portal)](https://portal.tutorialsdojo.com/courses/aws-certified-developer-associate-practice-exams/)
+- [Tutorials Dojo practice exams (Udemy)](https://www.udemy.com/course/aws-certified-developer-associate-practice-exams-amazon-dva-c01/)
+- [Maarek and Abhishek Singh practice exams](https://www.udemy.com/course/aws-certified-developer-associate-practice-tests-dva-c01/)
+- [Neal Davis practice exams](https://www.udemy.com/course/aws-developer-associate-practice-exams/)
+- [Whizlabs practice tests](https://www.whizlabs.com/aws-developer-associate/)
 
 The official practice exam of AWS is under [Official practice questions](#official-practice-questions).
 
 ### Cheat sheets
 
-- [Tutorials Dojo AWS cheat sheets](https://tutorialsdojo.com/aws-cheat-sheets/). Free. One page per service.
-- [Digital Cloud Training Developer Associate cheat sheets](https://digitalcloud.training/category/aws-cheat-sheets/aws-developer-associate/). Free.
+- [Tutorials Dojo AWS cheat sheets](https://tutorialsdojo.com/aws-cheat-sheets/)
+- [Digital Cloud Training Developer Associate cheat sheets](https://digitalcloud.training/category/aws-cheat-sheets/aws-developer-associate/)
 
 Check every fact from a source outside AWS against the AWS documentation, as you would check this kit.
 
 ## Communities
 
-- [r/AWSCertifications](https://www.reddit.com/r/AWSCertifications/). Free. The largest place for pass and fail reports. Sort by new and search for "DVA-C03" after 2026-12-01. Reports are anecdotes, and posts that share real exam questions break the AWS agreement.
+- [r/AWSCertifications](https://www.reddit.com/r/AWSCertifications/). Free. A large community with pass and fail reports. Sort by new and search for "DVA-C03" after 2026-12-01. Reports are anecdotes, and posts that share real exam questions break the AWS agreement.
 - [AWS re:Post](https://repost.aws/). Free. Official question and answer site. Good for checking a technical claim from a practice exam explanation.
 - [AWS on Twitch](https://www.twitch.tv/aws). Free. The [AWS exam preparation page](https://aws.amazon.com/certification/certification-prep/) points to it for live and on-demand training. A schedule for Developer Associate sessions was not found.
 
