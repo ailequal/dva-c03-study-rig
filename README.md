@@ -23,7 +23,7 @@ Every skill of the official exam guide has a theory file and at least one questi
 
 ## Accuracy
 
-The content was written from the AWS documentation and checked against it. Each theory file carries the date of its last check and the pages it was checked against, and each question names the AWS page that decides its answer.
+The content was written from the AWS documentation and checked against it. Each theory file carries the date of its last check and the pages it was checked against, and each question names the official documentation page that decides its answer.
 
 AWS changes its services, limits, and exam details often, and this kit can lag behind. **The AWS documentation and the official page of the exam are the authority.** When the kit and an official page differ, the official page is right. If you find such a difference, please [report it](#report-an-error).
 
@@ -97,7 +97,7 @@ Everything outside `content/` and this `README.md` belongs to the `study-rig` te
 
 ## License
 
-- **The content**, which is the folder `content/`, is under the [Creative Commons Attribution-ShareAlike 4.0 International license](content/LICENSE) (CC BY-SA 4.0). You may copy and adapt it, also commercially, when you give credit and share your version under the same license. [Sources](content/SOURCES.md) says how to give credit.
-- **Everything else**, which is the `study-rig` template, is under the [MIT license](LICENSE).
+- **The content**, which is the folder `content/` and this `README.md`, is under the [Creative Commons Attribution-ShareAlike 4.0 International license](content/LICENSE) (CC BY-SA 4.0). You may copy and adapt it, also commercially, when you give credit and share your version under the same license. [Sources](content/SOURCES.md) says how to give credit.
+- **Everything else**, which is the `study-rig` template, is under the [MIT license](LICENSE). Two of its parts come from other projects, both under the MIT license: the components in `apps/web/src/components/ui/` are adapted from [shadcn/ui](https://ui.shadcn.com/), and the questioning method of the tutor skill follows the `socratic-quiz` skill of [pchalasani/claude-code-tools](https://github.com/pchalasani/claude-code-tools), whose license is in `.claude/skills/tutor/LICENSE-socratic-quiz.md`.
 
 AWS, Amazon Web Services, and the names of the AWS services are trademarks of Amazon.com, Inc. or its affiliates. This kit uses them only to say what it is about.
