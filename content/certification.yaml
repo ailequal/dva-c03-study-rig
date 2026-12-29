@@ -1,0 +1,61 @@
+# The certification of this kit. The toolkit and the application read every
+# exam value from this file. docs/certification-file.md explains each key.
+
+id: dva-c03
+name: AWS Certified Developer - Associate
+code: DVA-C03
+vendor: Amazon Web Services
+app_title: DVA-C03 study-rig
+# The version of the content. It rises when a change to the content is published.
+content_version: 1.0.0
+
+# True while the content is being written. The checks then accept an outline
+# item without a theory file, and a question bank without questions.
+draft: true
+
+outline:
+  # The levels of the official exam guide. The home page shows one tile per Task.
+  levels: [Domain, Task, Skill]
+
+exam:
+  # The real exam has 65 questions in 130 minutes. Its score is scaled, from
+  # 100 to 1,000, and 720 passes. The simulation counts right answers, so 72
+  # is a target and not the official pass mark. content/exam/README.md says more.
+  questions: 65
+  minutes: 130
+  pass_percent: 72
+
+banks:
+  # One file per question bank in content/questions/. The IDs of this bank
+  # are Q-001, Q-002, and so on.
+  - { prefix: Q, file: questions.md, title: Practice questions }
+
+theory:
+  # One folder per category in content/theory/, in reading order.
+  categories:
+    - { id: concepts, title: Concepts }
+    - { id: compute, title: Compute }
+    - { id: containers, title: Containers }
+    - { id: storage, title: Storage }
+    - { id: database, title: Database }
+    - { id: integration, title: Application integration }
+    - { id: analytics, title: Analytics }
+    - { id: networking, title: Networking and content delivery }
+    - { id: security, title: "Security, identity, and compliance" }
+    - { id: developer-tools, title: Developer tools and management }
+    - { id: observability, title: Observability }
+    - { id: ai, title: Machine learning and AI }
+  # The sections of a theory file that come before the fixed ones.
+  sections:
+    - Core concepts
+    - Features and configuration
+    - Integrations and patterns
+    - Security
+    - Monitoring and troubleshooting
+    - DVA-C03 notes
+  # What the facts are checked against.
+  primary_source: the AWS documentation
+
+exercises:
+  # The title of the timed rounds.
+  quick_pick_title: Which service?
