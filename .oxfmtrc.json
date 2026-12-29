@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.output/**",
+    "**/.nitro/**",
+    "**/.tanstack/**",
+    "apps/**/dist/**",
+    "packages/**/dist/**",
+    "**/routeTree.gen.ts",
+    "package-lock.json",
+    "data/**",
+    "temp/**",
+    "apps/web/drizzle/meta/**"
+  ],
+  "overrides": [
+    {
+      "files": ["**/exercises/find-the-bug.md"],
+      "options": {
+        "embeddedLanguageFormatting": "off"
+      }
+    }
+  ]
+}

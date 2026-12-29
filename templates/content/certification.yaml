@@ -1,0 +1,48 @@
+# The certification of this kit. The toolkit and the application read every
+# exam value from this file. docs/certification-file.md explains each key.
+#
+# `just init` wrote this file with placeholder values. Replace them with the
+# values of your exam, then run `just check-content`.
+
+# A short name of the exam: lower case letters, digits, and hyphens.
+id: my-exam
+# The full name of the exam, as its owner writes it.
+name: My exam
+# Optional: the code of the exam and the organization that offers it.
+# code: EX-100
+# vendor: Example Organization
+# Optional: the title in the header of the application. "study-rig" when left out.
+# app_title: My exam study
+# The version of your content. Raise it when you publish a change.
+content_version: 0.1.0
+
+# True while you write the content. The checks then accept an outline item
+# without a theory file, and a question bank without questions. Set it to
+# false when the content is complete, so the checks report every gap.
+draft: true
+
+outline:
+  # The names of the outline levels, the first one first: one to four names.
+  # They must match the outline in content/exam/outline.md.
+  levels: [Domain, Objective]
+
+exam:
+  # The exam simulation: the number of questions, the time, and the share of
+  # right answers that passes, in percent.
+  questions: 60
+  minutes: 90
+  pass_percent: 70
+
+banks:
+  # One file per question bank in content/questions/. The IDs of this bank
+  # are Q-001, Q-002, and so on. Add a bank with `just new-bank`.
+  - { prefix: Q, file: questions.md, title: Practice questions }
+
+theory:
+  # One folder per category in content/theory/, in reading order.
+  # `just new-topic general/my-topic` adds a theory file to a category.
+  categories:
+    - { id: general, title: General }
+  # Optional: what you check the facts against. It appears in the reminders
+  # to recheck a theory file. "the primary source" when left out.
+  # primary_source: the official documentation

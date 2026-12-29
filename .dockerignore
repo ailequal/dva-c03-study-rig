@@ -1,0 +1,25 @@
+# Keep the build context small: start from nothing and allow what a build needs.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.base.json
+!apps/
+!packages/
+!content/
+!examples/
+
+# Never send these, even inside an allowed folder.
+**/node_modules
+**/.output
+**/.nitro
+**/.tanstack
+apps/**/dist
+packages/**/dist
+apps/**/coverage
+packages/**/coverage
+apps/**/playwright-report
+apps/**/test-results
+**/.env
+**/.env.*
+**/.DS_Store

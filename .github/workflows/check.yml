@@ -1,0 +1,53 @@
+# Runs the checks of the template on every push to main and on every pull
+# request. Local work happens on macOS, so this workflow is the test of the
+# template on Linux x64.
+#
+# The actions are pinned by commit. Update the commit and the version in the
+# comment together.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Content, lint, format, types, and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: "1.60.0"
+      # The containers run as user ID 1000, and the runner has another ID.
+      - name: Let the containers write to the checkout
+        run: chmod -R a+rwX .
+      - name: Run every check
+        run: just check
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: "1.60.0"
+      - name: Let the containers write to the checkout
+        run: chmod -R a+rwX .
+      - name: Run the end-to-end tests
+        run: just test-e2e
