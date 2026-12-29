@@ -5,3 +5,767 @@
 Every scenario-to-answer pair from the theory files, grouped by category. The bold text is the scenario or keyword. The text after it is the answer.
 
 This file is generated. Edit the theory file, then run `just content-build`.
+
+## Concepts
+
+### [Architecture patterns for application development](../theory/concepts/architecture-patterns.md)
+
+- **"Decouple" or "components must scale independently".** Put SQS, SNS, or EventBridge between them. A bigger instance or a direct Lambda-to-Lambda call is the distractor.
+- **The client needs the result immediately and the operation is short.** Synchronous API Gateway and Lambda. Do not add a queue.
+- **The operation takes minutes, or the backend cannot absorb spikes.** Asynchronous with SQS, and return an acknowledgment.
+- **Several consumers must each get every event.** Fan-out with SNS and SQS. One shared queue splits the messages between consumers.
+- **A multi-step process needs ordering, retries, and compensation in one place.** Orchestration with Step Functions. Chained events are harder to trace.
+- **Many clients retry at the same time after a throttle.** Exponential backoff with jitter. A fixed retry interval is the distractor.
+- **A handler can receive the same message twice.** Make it idempotent. Do not assume exactly-once delivery from standard queues, SNS, EventBridge, or Lambda event source mappings.
+- **Keep serving users when a non-critical dependency is down.** Graceful degradation with cached or default responses.
+- **Keep failed events for later analysis.** DLQ on the queue, subscription, function, or rule target.
+
+### [Caching strategies](../theory/concepts/caching-strategies.md)
+
+- **Cache only what is requested and tolerate a cache node failure.** Lazy loading.
+- **Cached data must never be stale.** Write-through. Add lazy loading for missing keys after a node replacement.
+- **Cache fills with data nobody reads.** Add a TTL to write-through.
+- **Read-heavy DynamoDB table needs faster reads with the least code change.** DAX. ElastiCache needs cache logic in the application.
+- **Slow, repeated SQL queries on RDS.** ElastiCache with lazy loading and a TTL.
+- **Reduce calls to a backend behind API Gateway without changing the backend.** Enable the stage cache and set cache keys.
+- **One client must get a fresh response from a cached API method.** `Cache-Control: max-age=0` with `execute-api:InvalidateCache` permission.
+- **Serve static assets worldwide with low latency.** CloudFront. ElastiCache is Regional and is not an HTTP cache.
+- **New version of a file must reach users immediately.** Versioned file names, or a CloudFront invalidation.
+- **Strongly consistent reads through DAX.** They are not cached. They pass through to DynamoDB at normal latency and cost.
+
+### [Deployment strategies](../theory/concepts/deployment-strategies.md)
+
+- **No downtime, full capacity, lowest extra cost on Elastic Beanstalk.** Rolling with additional batch. Rolling reduces capacity. Immutable costs more.
+- **Fastest rollback on Elastic Beanstalk without a DNS change.** Immutable. Rollback only terminates the new instances.
+- **Test a new Elastic Beanstalk version with a share of real traffic.** Traffic splitting.
+- **Switch all users at once with an instant way back.** Blue/green. On Elastic Beanstalk that means swap environment URLs.
+- **Send 10 percent of Lambda traffic to a new version, then all of it after 10 minutes.** Canary (`Canary10Percent10Minutes`). Linear moves 10 percent repeatedly.
+- **Test a new API version with a small share of requests on the same stage.** API Gateway canary release, not a second stage.
+- **Fastest deployment in a development environment, downtime accepted.** All-at-once.
+- **Turn a feature off in production without a redeploy.** Feature flag in AppConfig. Changing a Lambda environment variable needs a function update, so it is the distractor.
+- **Roll back automatically when the error rate rises.** CloudWatch alarm plus automatic rollback in CodeDeploy, ECS, AppConfig, or CloudFormation rollback triggers.
+- **Shift traffic between two Regions or two stacks gradually.** Route 53 weighted records.
+
+## Compute
+
+### [AWS Elastic Beanstalk](../theory/compute/elastic-beanstalk.md)
+
+- **Deploy with zero downtime and no reduced capacity, at the lowest extra cost.** Rolling with additional batch. Plain rolling reduces capacity. Immutable costs more.
+- **Fastest rollback and no mixed versions on old instances.** Immutable. Rollback terminates the new Auto Scaling group.
+- **Send 10% of users to the new version first.** Traffic splitting (requires an Application Load Balancer). Rolling does not control the traffic percentage.
+- **Development environment, shortest deployment time, downtime acceptable.** All at once.
+- **Upgrade to a new major platform version or runtime.** Blue/green with a CNAME swap. Managed platform updates and in-place policies cannot change the platform branch.
+- **A blue/green swap must not lose data.** Decouple the RDS database from the environment first.
+- **Run database migrations once per deployment.** `container_commands` with `leader_only: true`.
+- **Install a package or create a DynamoDB table with the environment.** `.ebextensions` config file with `packages` or `Resources`.
+- **A change in `.ebextensions` has no effect.** A value applied directly to the environment has higher precedence.
+- **Offload long-running tasks from web requests.** Worker environment with an SQS queue. Schedule recurring jobs with `cron.yaml`.
+- **Deployments start failing after months of releases.** The application version quota is full. Add a lifecycle policy.
+- **Run several containers per instance on Elastic Beanstalk.** ECS managed Docker platform with `Dockerrun.aws.json` v2, or Docker Compose on the Docker platform.
+- **Enable tracing with the least effort.** Set `XRayEnabled` to `true`. Installing the daemon by hand is the distractor.
+- **Need full control over resources or a serverless stack.** Use CloudFormation, SAM, or CDK directly. Elastic Beanstalk suits standard web applications where you want AWS to manage the platform.
+
+### [AWS Lambda](../theory/compute/lambda.md)
+
+- **A function must access an RDS instance in a private subnet and call a public third-party API.** Attach the function to private subnets and route them to a NAT gateway. A public subnet or an internet gateway alone does not give a function internet access.
+- **A VPC function times out when calling DynamoDB or S3.** Add a gateway VPC endpoint (or a NAT gateway). The execution role is not the problem when the symptom is a timeout.
+- **S3 uploads must trigger processing, and failed events must be kept with the error details.** S3 invokes asynchronously: configure an on-failure destination. A DLQ keeps only the event, without the response details.
+- **An SQS-triggered function fails on some messages and the whole batch is reprocessed.** Enable `ReportBatchItemFailures` and return `batchItemFailures`. The failed-message DLQ belongs on the source queue, not on the function.
+- **One bad record blocks a Kinesis shard.** Configure `BisectBatchOnFunctionError`, `MaximumRetryAttempts`, `MaximumRecordAgeInSeconds`, and an on-failure destination.
+- **Eliminate cold starts for a latency-sensitive API.** Provisioned concurrency on an alias. Reserved concurrency does not pre-warm anything.
+- **Protect a downstream database from too many connections.** Reserved concurrency caps the function. Add RDS Proxy for connection pooling.
+- **Stop a runaway function immediately.** Set reserved concurrency to 0.
+- **Shift 10% of traffic to a new version.** Weighted alias with `AdditionalVersionWeights`, or SAM `DeploymentPreference` with CodeDeploy. Both versions must be published. `$LATEST` is not allowed.
+- **Provisioned concurrency or SnapStart on `$LATEST`.** Not possible. Publish a version.
+- **Dependencies exceed 250 MB unzipped.** Package the function as a container image (up to 10 GB). Layers do not raise the 250 MB limit.
+- **Share common libraries across many functions.** Use a layer (up to 5 per function, .zip functions only).
+- **The function needs more CPU.** Increase memory. There is no CPU setting.
+- **A synchronous caller gets HTTP 200 but the function failed.** Check the `X-Amz-Function-Error` header or `FunctionError` field.
+- **A workload runs longer than the Lambda timeout.** Split it with Step Functions or move it to ECS or Fargate. Check which maximum the question assumes (15 minutes in older questions, 30 minutes in current documentation).
+- **API Gateway returns 504 while the function succeeds later.** The integration timeout (29 seconds by default) is shorter than the function duration. Switch to an asynchronous pattern.
+- **Secrets in environment variables.** Encrypted at rest by default with `aws/lambda`. For a compliance requirement to control the key, use a customer managed key. For rotation, use Secrets Manager.
+- **Process messages in order.** SQS FIFO with message group IDs, or a stream with one batch per shard. Standard SQS does not preserve order.
+- **Reduce SQS polling cost and invocations.** Raise the batch size and add a batching window. Filter criteria drop unwanted messages before invocation.
+- **A new image was pushed with the same tag but the function runs old code.** Lambda pinned the digest. Run `update-function-code` again.
+- **Cross-account invocation.** Resource-based policy on the function plus an identity policy in the caller's account.
+
+### [Amazon EC2 for developers](../theory/compute/ec2.md)
+
+- **An application on EC2 needs to call S3 or DynamoDB.** Attach an IAM role through an instance profile. Options that store access keys in code, in user data, in an AMI, or in environment variables are wrong.
+- **Code must discover its own instance ID, Region, or private IP.** Query instance metadata at `169.254.169.254`. User data is the script you passed in, not information about the instance.
+- **A requirement to protect role credentials from server-side request forgery.** Require IMDSv2. IMDSv1 answers a plain `GET`.
+- **An older SDK or script breaks after enforcing IMDSv2.** It sends no token. Update the SDK or add the `PUT` token request.
+- **Software must be installed automatically at launch.** User data script. It runs once, as root, at first boot.
+- **The same code works on a laptop and fails on EC2 with a different identity.** Check the credential chain order: environment variables and shared files come before the instance profile.
+- **Allow the web tier to reach the database tier without managing IP addresses.** Reference the web tier security group as the source in the database security group.
+- **A user can launch instances but fails when selecting a role.** Missing `iam:PassRole`.
+- **An AMI is not found in another Region.** AMIs are Regional. Copy the AMI and use the new ID.
+- **A batch job tolerates interruption and must be cheap.** Spot Instances, with handling for the 2-minute notice.
+
+## Containers
+
+### [Amazon ECS and AWS Fargate](../theory/containers/ecs-fargate.md)
+
+- **A container must read from DynamoDB.** Add the permission to the task role. The task execution role is for pulling images, fetching secrets, and writing logs. The instance role is the distractor on EC2.
+- **A task fails to start with an error about pulling the image or a secret.** Fix the task execution role or the network path to ECR, Secrets Manager, or Systems Manager.
+- **Pass a database password to a container securely.** `secrets` with `valueFrom` that points to Secrets Manager or Parameter Store. Plain `environment` values are the distractor.
+- **A rotated secret is not picked up by running tasks.** Secrets are injected at start. Force a new deployment.
+- **Run several copies of the same task on one EC2 instance behind an Application Load Balancer.** `bridge` mode with dynamic host port mapping (`hostPort` 0), or `awsvpc` mode with `ip` targets.
+- **Run containers without managing servers or cluster capacity.** Fargate.
+- **Reduce the number of EC2 instances in use.** `binpack` placement strategy. For high availability, `spread` across Availability Zones.
+- **Deploy without reducing capacity and roll back automatically on failure.** Rolling update with `minimumHealthyPercent` 100, `maximumPercent` 200, and the deployment circuit breaker with rollback.
+- **Test the new version on a test port before production traffic, then shift 10% first.** Blue/green with a test listener and a canary configuration (CodeDeploy, or the ECS native strategies).
+- **Shared persistent storage for tasks on Fargate across Availability Zones.** Amazon EFS. Bind mounts and ephemeral storage disappear with the task.
+- **Send container logs to CloudWatch Logs.** `awslogs` log driver and execution role log permissions. For other destinations or log filtering, FireLens.
+- **Debug a running Fargate container.** ECS Exec. There is no SSH access to Fargate.
+- **Scale a web service on load.** Target tracking on `ECSServiceAverageCPUUtilization` or `ALBRequestCountPerTarget`.
+- **Cost-optimize interruptible batch tasks.** Capacity provider strategy with `FARGATE_SPOT`, and handle `SIGTERM` within the 2-minute warning.
+
+### [Amazon ECR](../theory/containers/ecr.md)
+
+- **Authenticate Docker to ECR in a build script.** `aws ecr get-login-password | docker login --username AWS --password-stdin <registry>`. Options that use IAM access keys as the Docker password, or `aws ecr get-login` with AWS CLI v2, are wrong.
+- **Storage cost grows because CI pushes an image on every commit.** Add a lifecycle policy that expires untagged images and keeps the last N tagged images. A scheduled Lambda cleanup is the distractor.
+- **Make sure a released tag can never be overwritten.** Tag immutability. Scanning or a repository policy does not prevent overwrites.
+- **Find vulnerabilities in language libraries, continuously.** Enhanced scanning with Amazon Inspector. Basic scanning covers operating system packages only.
+- **ECS tasks in another account must pull the image.** Repository policy that allows that account, plus ECR permissions on the task execution role in that account.
+- **A build fails 12 hours into a long pipeline with an authentication error.** The token expired. Log in again.
+- **Tasks in private subnets cannot pull images.** Add the `ecr.api` and `ecr.dkr` interface endpoints and the S3 gateway endpoint, or a NAT gateway.
+- **Deploy the same image in several Regions with low pull latency.** Cross-Region replication. Pushing to each Region by hand is the distractor.
+- **Builds hit Docker Hub pull limits.** Pull through cache rule, or base images from ECR Public.
+
+### [Amazon EKS](../theory/containers/eks.md)
+
+- **A pod must read from S3 with least privilege.** Create an IAM role and bind it to the pod's service account with IRSA or EKS Pod Identity. Adding the permission to the node role gives it to every pod on the node.
+- **The pod runs on Fargate and needs AWS permissions.** IRSA. EKS Pod Identity does not support Fargate pods.
+- **A container hangs but the process stays alive.** Liveness probe, which restarts it. A readiness probe only removes it from traffic.
+- **An application needs 60 seconds to warm up and must not receive requests before.** Readiness probe (and a startup probe for slow starts). A liveness probe with a short delay would restart it in a loop.
+- **Deploy a new image with no downtime.** Deployment with `RollingUpdate`, `maxUnavailable: 0`, and a readiness probe. Roll back with `kubectl rollout undo`.
+- **Run Kubernetes pods without managing EC2 nodes.** Fargate profile, or EKS Auto Mode.
+- **Expose an HTTP application with path-based routing.** Ingress with the AWS Load Balancer Controller, which creates an Application Load Balancer. A Service of type `LoadBalancer` creates a layer 4 load balancer (a Network Load Balancer with the AWS Load Balancer Controller).
+- **The team already uses Kubernetes and wants portability.** EKS. With no Kubernetes requirement, ECS on Fargate is the simpler answer.
+
+### [Docker basics](../theory/containers/docker-basics.md)
+
+- **Reduce image size and build time.** Multi-stage build, and order instructions so dependency layers are cached. Adding more CPU to the build is the distractor.
+- **Deployments must always run the exact tested image.** Reference a unique tag or a digest and enable ECR tag immutability. `latest` can change between test and production.
+- **A database password is needed by the container.** Inject it at run time from Secrets Manager or Parameter Store. `ENV` or `ARG` in the Dockerfile leaks it in the image.
+- **`EXPOSE 80` is present but the application is unreachable.** `EXPOSE` only documents the port. Publish it with `-p`, or with `portMappings` in the ECS task definition.
+- **`ARG` versus `ENV`.** `ARG` exists only during the build. `ENV` persists in the running container.
+- **The container ignores the stop signal and is killed after the timeout.** The shell form of `CMD` wraps the process in `/bin/sh`. Use the exec form.
+
+## Storage
+
+### [Amazon S3 and S3 Glacier](../theory/storage/s3.md)
+
+- **Temporary upload or download access for users without AWS credentials.** Presigned URL. Not a public bucket and not new IAM users.
+- **Presigned URL from a Lambda function expires early.** The role session credentials expired. A 7 day URL needs IAM user credentials.
+- **Browser JavaScript gets a blocked cross-origin request.** Add a CORS configuration to the bucket being called. A bucket policy does not fix CORS.
+- **Upload a 10 GB file over an unreliable network.** Multipart upload. Add a lifecycle rule to abort incomplete uploads.
+- **Users far from the bucket Region upload slowly.** S3 Transfer Acceleration. CloudFront is the answer for downloads and caching.
+- **Download only part of a large object, or resume a download.** Byte-range fetch with the `Range` header.
+- **Many `503 SlowDown` errors under high load.** Spread keys over more prefixes and retry with backoff. Random key prefixes are no longer required for normal loads.
+- **SSE-KMS workload hits KMS throttling or high KMS cost.** Enable S3 Bucket Keys.
+- **Company must manage and supply its own keys, and AWS must not store them.** SSE-C (server encrypts) or client-side encryption (client encrypts). SSE-KMS stores the key in AWS. On a new bucket, SSE-C must be allowed first, because it is blocked by default.
+- **Audit who used the encryption key.** SSE-KMS with CloudTrail. SSE-S3 gives no per-key audit trail.
+- **Reject unencrypted uploads.** Bucket policy `Deny` on `s3:PutObject` with the `s3:x-amz-server-side-encryption` condition. Default encryption alone already encrypts, but does not force a specific method per request.
+- **Send S3 events to a FIFO queue, to several targets with content filtering, or to Step Functions.** Enable EventBridge on the bucket.
+- **Deleted object in a versioned bucket must come back.** Delete the delete marker.
+- **Protect against accidental permanent deletes.** Versioning plus MFA delete. For regulatory WORM, Object Lock in compliance mode.
+- **Replication is enabled but old objects are missing in the destination.** Live replication covers new objects only. Run S3 Batch Replication.
+- **Other account uploads objects that the bucket owner cannot read.** Legacy ACL problem. Set Object Ownership to `BucketOwnerEnforced`.
+- **Archive data that must be readable in milliseconds a few times a year.** Glacier Instant Retrieval. Flexible Retrieval and Deep Archive need a restore.
+- **Unknown or changing access pattern.** S3 Intelligent-Tiering.
+- **Static website needs HTTPS.** CloudFront in front of the bucket. The S3 website endpoint is HTTP only.
+- **Read-after-write question.** S3 is strongly consistent. An answer that adds a delay or retry for consistency is a distractor.
+
+### [Amazon EBS and Amazon EFS](../theory/storage/ebs-efs.md)
+
+- **Several instances or containers in different Availability Zones need the same files.** EFS. An EBS volume serves I/O in one Availability Zone at a time, even a Multi-AZ volume.
+- **Lambda needs more storage than `/tmp`, or storage shared between invocations.** EFS through an access point, with the function in a VPC.
+- **Fargate tasks need persistent shared storage.** EFS volume in the task definition. Fargate ephemeral storage is deleted with the task.
+- **Move an EBS volume to another Availability Zone, or encrypt an unencrypted volume.** Snapshot, copy (with encryption if needed), then create a new volume.
+- **Data disappeared after an instance stop.** It was on instance store, not EBS.
+
+## Database
+
+### [Amazon DynamoDB](../theory/database/dynamodb.md)
+
+- **Find items by a non-key attribute without scanning.** Create a GSI on that attribute and `Query` the index.
+- **Need a different sort order with strong consistency on an existing partition key.** LSI. It must be defined when the table is created. If the table already exists, the answer is a GSI (eventual consistency) or a new table.
+- **A `Scan` with a filter is slow and expensive.** The filter runs after the read. Replace it with a `Query` on a table key or index.
+- **Scan a large table faster.** Parallel scan with `Segment` and `TotalSegments`. To lower its impact instead, reduce `Limit` and add backoff.
+- **Two users edit the same item and one update is lost.** Optimistic locking with a version attribute and a condition expression.
+- **Prevent overwriting an existing item on create.** `attribute_not_exists` on the partition key.
+- **Count page views under high concurrency.** Atomic counter with `UpdateItem` and `ADD` or `SET x = x + :n`.
+- **Transfer between two items must be all or nothing.** `TransactWriteItems`. `BatchWriteItem` is not atomic.
+- **`BatchWriteItem` returns 200 but items are missing.** Check `UnprocessedItems` and retry them with exponential backoff.
+- **Throttling while consumed capacity is far below provisioned.** Hot partition. Choose a higher-cardinality key or shard the key.
+- **Unpredictable traffic or a brand-new application.** On-demand mode. Steady, predictable traffic costs less in provisioned mode with auto scaling.
+- **Delete old items automatically at no cost.** TTL. Not a scheduled Lambda function that scans and deletes.
+- **React to every item change.** Streams with a Lambda event source mapping. Choose `NEW_AND_OLD_IMAGES` when the function compares values.
+- **Read-heavy table needs microsecond reads with no application rewrite.** DAX. Strongly consistent reads still go to the table.
+- **Item is larger than 400 KB.** Store the payload in S3 and a pointer in DynamoDB.
+- **Each user may read only their own items.** IAM policy with `dynamodb:LeadingKeys` and Cognito identity variables.
+- **Read the latest value right after a write.** `ConsistentRead=true` on the table or an LSI. A GSI cannot do it.
+- **Halve read cost.** Eventually consistent reads, when stale data is acceptable.
+- **Restore a table to its state from yesterday.** PITR. It restores to a new table, so the application must switch table names.
+- **`Limit=10` returns fewer than 10 matching items.** `Limit` counts items evaluated before the filter.
+
+### [Amazon ElastiCache](../theory/database/elasticache.md)
+
+- **Leaderboard, ranking, or sorted data in memory.** Valkey or Redis OSS sorted sets. Memcached has no sorted sets.
+- **Cache must survive a node failure or needs Multi-AZ, backups, or replication.** Valkey or Redis OSS. Memcached has none of these on node-based clusters.
+- **Simplest cache, multi-threaded, scale by adding nodes.** Memcached.
+- **Application servers behind a load balancer lose user sessions.** Store sessions in ElastiCache (or DynamoDB). Sticky sessions are the weaker answer.
+- **Speed up repeated reads from RDS or Aurora.** ElastiCache with lazy loading. DAX works only with DynamoDB.
+- **Cache without capacity planning or node management.** ElastiCache Serverless.
+- **Require a password or per-user permissions on the cache.** RBAC or IAM authentication with in-transit encryption. Security groups alone give no authentication.
+- **Encrypt an existing unencrypted cluster at rest.** Create a new cluster from a backup with encryption enabled. At-rest encryption cannot be switched on in place.
+- **Question says "Redis".** Treat it as Valkey or Redis OSS. The features are the same for exam purposes.
+- **Need durable, guaranteed message delivery.** SQS or SNS, not pub/sub in a cache.
+
+### [Amazon RDS and Amazon Aurora](../theory/database/rds-aurora.md)
+
+- **Database must survive an Availability Zone failure with no application change.** Multi-AZ. A read replica does not fail over automatically.
+- **Reporting queries slow down the production database.** Read replica (or the Aurora reader endpoint). A Multi-AZ DB instance standby cannot serve reads.
+- **Lambda function exhausts database connections during spikes.** RDS Proxy.
+- **No database password in code or configuration.** IAM database authentication with a 15 minute token, or a Secrets Manager secret fetched at run time.
+- **Rotate database credentials automatically.** Secrets Manager. Parameter Store does not rotate.
+- **Encrypt an existing unencrypted RDS instance.** Snapshot, copy the snapshot with encryption, restore. You cannot enable encryption in place. Newer paths: a restore with a KMS key, or an encrypted read replica in the same Region that you promote.
+- **Run SQL from Lambda without a VPC or connection management.** Aurora with the RDS Data API.
+- **Variable or intermittent relational workload, pay only for use.** Aurora serverless with a low minimum capacity.
+- **Low-latency reads in several Regions and fast cross-Region recovery.** Aurora Global Database.
+- **Undo a bad `DELETE` quickly on Aurora MySQL.** Backtrack. Point-in-time recovery also works but creates a new cluster.
+- **Share an encrypted snapshot with another account.** The snapshot must use a customer managed KMS key, and the key policy must allow the other account.
+
+## Application integration
+
+### [Amazon Kinesis and Amazon Data Firehose](../theory/integration/kinesis.md)
+
+- **Several applications must each read the same records, and replay them later.** Kinesis Data Streams. SQS deletes a message after one consumer processes it.
+- **Load streaming data into S3, Redshift, or OpenSearch with the least code.** Amazon Data Firehose. Writing a KCL or Lambda consumer is the distractor.
+- **"Real time" vs "near real time".** Kinesis Data Streams is real time (sub-second). Firehose is near real time because it buffers.
+- **Records for the same user must stay in order.** Use the user ID as the partition key. Order is per shard.
+- **`ProvisionedThroughputExceededException` on writes with spare stream capacity.** Hot partition key. Use a key with more distinct values, then add shards if needed. Retry with exponential backoff.
+- **Producer sends many small records and hits the records-per-second limit.** KPL aggregation, or batching with `PutRecords`.
+- **Several consumers compete for read throughput or need lower latency.** Enhanced fan-out, which gives each consumer 2 MB per second per shard.
+- **A Lambda function on a stream keeps retrying one bad record and newer records wait.** Set `MaximumRetryAttempts`, `BisectBatchOnFunctionError`, `ReportBatchItemFailures`, and an on-failure destination.
+- **Lambda processing lags behind and the shard count cannot change.** Raise `ParallelizationFactor` (up to 10) or the batch size.
+- **A KCL application has more instances than shards and throughput does not grow.** One shard is read by one worker. Add shards.
+- **KCL workers throw throughput exceptions from DynamoDB.** The lease table needs more capacity.
+- **Transform or convert records before they land in S3.** Firehose with a Lambda transformation, or record format conversion to Parquet.
+- **Unpredictable traffic with no capacity planning.** On-demand capacity mode.
+- **Windowed aggregations or joins over a stream.** Managed Service for Apache Flink.
+
+### [Amazon SQS](../theory/integration/sqs.md)
+
+- **Order matters and duplicates are not acceptable.** FIFO queue with a `MessageGroupId` per entity. A standard queue is wrong even with application-level sorting.
+- **Maximum throughput, occasional duplicates are fine.** Standard queue with idempotent consumers.
+- **Messages are processed more than once and processing takes longer than expected.** Increase the visibility timeout or call `ChangeMessageVisibility`. Do not pick the delay queue.
+- **Reduce the number of empty receives and the SQS cost.** Long polling with `WaitTimeSeconds` up to 20. Short polling is the distractor.
+- **Postpone processing of every new message by a few minutes.** Delay queue (`DelaySeconds`, up to 15 minutes). Visibility timeout applies only after a receive.
+- **Payload larger than the SQS limit.** Extended Client Library with S3. Do not split the message by hand, and do not pick Kinesis only for size.
+- **Isolate messages that keep failing.** Redrive policy with `maxReceiveCount` and a DLQ of the same type. After the fix, use DLQ redrive to send them back.
+- **Lambda consumer fails on one message of a batch and the whole batch is retried.** Enable `ReportBatchItemFailures` and return `batchItemFailures`.
+- **A Lambda consumer overloads a database.** Set `MaximumConcurrency` on the event source mapping. Reserved concurrency throttles and pushes messages toward the DLQ.
+- **Several consumers must each receive every message.** SNS topic with one SQS queue per consumer (fan-out). Several consumers on one queue compete for messages.
+- **Scale a worker fleet on queue depth.** Target tracking on backlog per instance, built from `ApproximateNumberOfMessagesVisible`. Scaling on CPU is the distractor.
+- **Messages from many FIFO producers with the same body are dropped.** Content-based deduplication hashes only the body. Send an explicit `MessageDeduplicationId`.
+- **A message must be replayed by many consumers or kept after it is read.** That is a stream. Choose [Kinesis Data Streams](../theory/integration/kinesis.md), not SQS.
+
+### [Amazon EventBridge](../theory/integration/eventbridge.md)
+
+- **Run a function every day at a local time, or once at a future date.** EventBridge Scheduler with a time zone or an `at()` expression. A scheduled rule is UTC only and cannot run once.
+- **React to an AWS resource state change without polling.** Rule on the default event bus with a pattern on `source` and `detail-type`.
+- **Route events from a SaaS provider.** Partner event source and partner event bus. Polling the SaaS API from Lambda is the distractor.
+- **Route by content of the event body to different targets.** EventBridge rules with event patterns. SNS filter policies are narrower and SQS has no routing.
+- **Send only part of the event, or a reshaped payload, to the target.** Input transformer. No Lambda function in between.
+- **Reprocess past events after fixing a bug.** Archive and replay.
+- **Call a third-party HTTP API on each event with authentication and rate limiting.** API destination with a connection.
+- **Connect a DynamoDB stream or SQS queue to a target with filtering and enrichment and no custom polling code.** EventBridge Pipes.
+- **Failed deliveries must be kept.** DLQ (SQS standard queue) on the rule target, plus a retry policy.
+
+### [Amazon SNS](../theory/integration/sns.md)
+
+- **One event must trigger several independent consumers.** SNS topic with one SQS queue per consumer. A single queue with several consumers delivers each message to only one of them.
+- **Each consumer wants only some message types.** Subscription filter policy. Filtering in the consumer code costs more and is the distractor.
+- **The filter must match fields inside the JSON payload.** Set `FilterPolicyScope` to `MessageBody`. The default scope reads message attributes only.
+- **The SQS consumer should get the original payload without the SNS envelope.** Enable raw message delivery on the subscription.
+- **Messages to an unavailable subscriber must not be lost.** Attach an SQS DLQ to the subscription with `RedrivePolicy`. A DLQ on the topic does not exist.
+- **Ordered fan-out with no duplicates.** SNS FIFO topic with SQS FIFO queues. A FIFO topic cannot target Lambda or HTTP/S directly.
+- **Subscribers must process at their own speed or survive downtime.** Put SQS between SNS and the consumer. SNS alone has no backlog.
+- **Many event sources, content-based routing to many AWS targets, schedules, or SaaS events.** [EventBridge](../theory/integration/eventbridge.md), not SNS.
+
+### [AWS Step Functions](../theory/integration/step-functions.md)
+
+- **Several Lambda functions must run in order with retries and branching.** Step Functions state machine. Chaining with direct Lambda-to-Lambda invokes is the distractor.
+- **A workflow must pause for manual approval for days.** Standard workflow with `.waitForTaskToken`, then `SendTaskSuccess` with the task token.
+- **High-volume, short event processing at the lowest cost.** Express workflow. It must finish in 5 minutes and its steps should be idempotent.
+- **A payment step must never run twice.** Standard workflow (exactly once). Express is at least once.
+- **Wait for an ECS task, Batch job, or Glue job to finish before the next step.** `.sync` integration. No polling loop with `Wait` and `Choice`.
+- **Retry a throttled task with growing delays.** `Retry` with `IntervalSeconds`, `BackoffRate`, and `MaxAttempts`, plus `JitterStrategy` to spread retries.
+- **Run a fallback state after retries fail and keep the original input.** `Catch` with `ResultPath`.
+- **Process millions of S3 objects in parallel.** Distributed Map. Inline Map stops at 40 concurrent iterations and 256 KiB of input.
+- **API Gateway must return the workflow result in the same request.** Synchronous Express workflow with `StartSyncExecution`.
+
+## Analytics
+
+### [Amazon Athena](../theory/analytics/athena.md)
+
+- **Analyze CloudTrail, ALB, or VPC flow logs in S3 with SQL and no infrastructure.** Athena. Loading the logs into RDS or Redshift is the distractor.
+- **Reduce the cost of Athena queries.** Partition the data and store it as Parquet or ORC with compression. More concurrency or a bigger instance does not apply.
+- **Limit how much data one team can scan and track its cost.** Separate workgroup with data usage controls and cost allocation tags.
+- **Search recent application logs that live in CloudWatch Logs.** CloudWatch Logs Insights, not Athena. See [CloudWatch](../theory/observability/cloudwatch.md).
+- **Join S3 data with a DynamoDB table in one SQL query.** Athena Federated Query with a connector.
+
+### [Amazon OpenSearch Service](../theory/analytics/opensearch.md)
+
+- **Users must search item descriptions stored in DynamoDB with free text or fuzzy matching.** Replicate to OpenSearch Service with DynamoDB Streams and Lambda, or with the zero-ETL integration. A `Scan` with a filter or a new global secondary index is the distractor.
+- **Near real-time dashboards over application logs.** CloudWatch Logs subscription filter or Firehose to OpenSearch, viewed in OpenSearch Dashboards.
+- **Occasional SQL queries over years of logs in S3.** [Athena](../theory/analytics/athena.md). An always-on OpenSearch domain costs more for rare queries.
+- **Deliver a stream into OpenSearch with no consumer code.** Firehose with OpenSearch as the destination.
+- **OpenSearch is not a system of record.** Keep the primary copy in DynamoDB, RDS, or S3 and rebuild the index from it.
+
+## Networking and content delivery
+
+### [Amazon API Gateway](../theory/networking/api-gateway.md)
+
+- **Lambda runs fine in the console but the API returns `502`.** The proxy response shape is wrong. The function must return `statusCode` and a string `body`. `504` is the timeout, not `502`.
+- **Processing takes 2 minutes and clients get `504`.** Raising the Lambda timeout does not help. Use an asynchronous pattern (SQS or Step Functions behind the API, plus polling or WebSocket), or request a timeout increase for a Regional or private REST API. "The integration timeout is always 29 seconds" is outdated for those two endpoint types.
+- **A change to a REST API is not visible to clients.** Create a new deployment to the stage. Saving the change is not enough.
+- **One API definition must call different Lambda versions per environment.** Stage variables plus Lambda aliases. Add `lambda:InvokeFunction` permission for each alias.
+- **A client must be able to get fresh data past the cache.** Send `Cache-Control: max-age=0` and hold `execute-api:InvalidateCache`. Flushing the whole stage cache is the wrong tool for one request.
+- **Test a new API version on 10% of production traffic.** A canary release on the stage. A second stage would need a different URL.
+- **Limit each customer to 1,000 requests per day.** Usage plan with a quota and one API key per customer. Stage throttling applies to all callers together.
+- **Authorize with a third-party OAuth token or custom header logic.** Lambda authorizer. Use `REQUEST` type when the decision needs several headers or query strings.
+- **Users sign in with a Cognito user pool.** Cognito user pool authorizer on a REST API, or a JWT authorizer (HTTP APIs, and now REST APIs too). An identity pool with IAM authorization is the answer only when the question mentions temporary AWS credentials.
+- **Callers are IAM users or roles in another account.** IAM authorization with SigV4 plus a resource policy that allows the account.
+- **Browser reports a CORS error on a Lambda proxy integration.** The function must return `Access-Control-Allow-Origin`. Enabling CORS in the console only sets up the `OPTIONS` method.
+- **Frontend team needs the API before the backend exists.** Mock integration with mapping templates. No Lambda function is needed.
+- **Reject requests with a missing field before Lambda is invoked.** Request validator with a model. This also saves Lambda cost.
+- **A SOAP or XML backend must be exposed as JSON.** REST API with mapping templates. HTTP APIs cannot transform the body.
+- **Cheapest API in front of Lambda with JWT authorization and no caching or API keys.** HTTP API.
+- **API reachable only from inside a VPC.** Private REST API with an interface VPC endpoint and a resource policy. A Regional API with a security group is not possible, because APIs have no security groups.
+- **`403 Missing Authentication Token` on a public method.** The URL is wrong: bad resource path or HTTP verb. A stage name that does not exist returns `403 Forbidden` instead.
+- **Push server messages to browser clients.** WebSocket API with `PostToConnection` on the `@connections` endpoint.
+
+### [Amazon CloudFront](../theory/networking/cloudfront.md)
+
+- **Users must not reach S3 objects directly, only through CloudFront.** OAC plus a bucket policy for the `cloudfront.amazonaws.com` principal. OAI is the legacy answer. Making the bucket public is wrong.
+- **Paid users get access to a whole folder of video segments without changing URLs.** Signed cookies. Signed URLs suit single files.
+- **Limit a download link to one client IP range and a start time.** Signed URL with a custom policy. A canned policy has only an expiry.
+- **Give a user a time-limited link to upload one object straight to S3.** S3 presigned URL. A CloudFront signed URL is for content served through the distribution.
+- **Custom domain on CloudFront, application in `eu-west-1`.** The ACM certificate still goes in `us-east-1`.
+- **Add a security header or rewrite a URL on every request at the lowest cost and latency.** CloudFront Functions. Lambda@Edge is for work that needs the body, network calls, or more than a millisecond.
+- **Origin needs the `User-Agent` header but the cache hit ratio must stay high.** Origin request policy. Adding the header to the cache policy would split the cache.
+- **New JavaScript bundle is deployed many times a day.** Versioned file names. Invalidation costs money after 1,000 paths and does not clear browser caches.
+- **Only the payment service may read the card number submitted in a form.** Field-level encryption.
+- **Block all viewers from specific countries.** Geo restriction on the distribution.
+
+### [Amazon VPC and AWS PrivateLink](../theory/networking/vpc-privatelink.md)
+
+- **A Lambda function in a VPC must call a third-party API.** Private subnets with a route to a NAT gateway. Moving the function to a public subnet does not work.
+- **A Lambda function in a VPC must read DynamoDB or S3 with no internet path and no extra cost.** Gateway endpoint.
+- **A Lambda function in a VPC must call Secrets Manager, SQS, or KMS privately.** Interface endpoint with private DNS.
+- **Calls to Amazon Bedrock must not cross the public internet.** Interface endpoint for `bedrock-runtime`, with an endpoint policy. A NAT gateway still uses the public endpoint.
+- **Block one malicious IP address.** Network ACL deny rule. Security groups cannot deny.
+- **Requests reach the instance but replies never arrive.** A network ACL without an outbound rule for ephemeral ports.
+- **An S3 bucket must accept requests only from one VPC.** Bucket policy with `aws:SourceVpce` or `aws:SourceVpc`. `aws:SourceIp` with private addresses does not work.
+- **Expose a service to another account whose VPC has an overlapping CIDR.** PrivateLink endpoint service. Peering needs non-overlapping CIDRs.
+- **Find out why traffic to an instance is dropped.** VPC flow logs. CloudTrail records API calls, not packets.
+
+### [Elastic Load Balancing and EC2 Auto Scaling](../theory/networking/elb-auto-scaling.md)
+
+- **Application logs show the load balancer IP for every request.** Read `X-Forwarded-For` behind an ALB. Behind an NLB, use client IP preservation or Proxy Protocol.
+- **Users are logged out when instances scale in.** Move session state to ElastiCache or DynamoDB. Sticky sessions are the weaker answer because the target can still disappear.
+- **Requests fail during deployments or scale-in.** Set the deregistration delay to cover the longest request.
+- **Clients must allow-list fixed IP addresses.** NLB with Elastic IPs. An ALB has no static IP.
+- **Several HTTPS domains on one load balancer.** One ALB listener with several certificates and SNI.
+- **Authenticate users with a corporate OIDC provider with no application code.** ALB `authenticate-oidc` on an HTTPS listener. The application reads `x-amzn-oidc-data`.
+- **Keep average CPU near 60%.** Target tracking. Step scaling needs you to manage alarms.
+- **Load rises every weekday at 9:00.** Scheduled scaling, or predictive scaling for a learned pattern.
+- **Run a script before a new instance takes traffic, or save logs before termination.** Lifecycle hook. User data alone cannot hold the instance out of service.
+- **Roll out a new AMI to a running group.** New launch template version, then an instance refresh.
+- **ALB in front of Lambda returns `502`.** The function response is not in the ALB format or is over 1 MB.
+- **`503` from the ALB.** No registered targets. `504` is a slow target or a blocked connection.
+
+### [Amazon Route 53](../theory/networking/route-53.md)
+
+- **Point `example.com` (the zone apex) at an ALB or CloudFront distribution.** Alias record. A `CNAME` is not allowed at the apex.
+- **Send 10% of users to a new version of the application.** Weighted routing with weights such as 90 and 10. Latency and geolocation do not split by percentage.
+- **Users should reach the Region that answers fastest.** Latency routing. Geolocation routes by where the user is, not by measured latency.
+- **Fail over to a standby Region when the primary is down.** Failover routing with a health check on the primary.
+- **A blue/green DNS switch still sends some users to the old environment.** Cached answers. The TTL was too long.
+- **Return several IP addresses and skip unhealthy ones without a load balancer.** Multivalue answer routing.
+
+## Security, identity, and compliance
+
+### [Amazon Cognito](../theory/security/cognito.md)
+
+- **Users must sign up and sign in to a web application.** User pool. An identity pool has no directory or login pages.
+- **Signed-in users must upload directly to S3 from the browser.** Identity pool with an authenticated role (or presigned URLs from the back end). A user pool token alone cannot sign S3 requests.
+- **Guests must read public data from DynamoDB before signing in.** Identity pool with unauthenticated identities.
+- **Each user may access only objects under a personal S3 prefix.** One role with `${cognito-identity.amazonaws.com:sub}` in the resource ARN. One role per user is the distractor.
+- **Add a custom claim to the ID token at sign-in.** Pre token generation trigger.
+- **Reject sign-ups from outside the company email domain.** Pre sign-up trigger.
+- **Store a profile record in DynamoDB when a user confirms their account.** Post confirmation trigger.
+- **Move users from a legacy database without forcing password resets.** Migrate user trigger, with `USER_PASSWORD_AUTH`, for one-at-a-time migration at sign-in. A CSV import with password hashes is the bulk alternative when the legacy hashes use a supported algorithm.
+- **Protect an API Gateway REST API with user pool tokens and no custom code.** `COGNITO_USER_POOLS` authorizer, or a JWT authorizer that trusts the user pool issuer. A Lambda authorizer is needed only for custom logic or tokens that are not JWTs.
+- **Authenticate users before requests reach containers behind a load balancer.** ALB `authenticate-cognito` action on an HTTPS listener.
+- **Require MFA only for risky sign-ins.** Adaptive authentication, which needs the Plus plan. Required MFA for everyone is the distractor.
+- **Admins and regular users need different AWS permissions.** User pool groups with IAM roles, used by the identity pool through `cognito:preferred_role`, or rule-based role mapping.
+- **A back-end service must call an API without a user.** Client credentials grant with a confidential app client and resource server scopes.
+- **Sync user preferences across devices in a new application.** AppSync with DynamoDB. Cognito Sync is closed to new customers.
+
+### [AWS Identity and Access Management (IAM)](../theory/security/iam.md)
+
+- **An identity policy allows `s3:*`, a bucket policy has an explicit `Deny`.** The request is denied. An explicit deny beats every allow.
+- **An application on EC2 needs to read DynamoDB.** Attach a role through an instance profile. Storing access keys in a config file or user data is the distractor.
+- **A developer can create a Lambda function but gets an error when setting the execution role.** Missing `iam:PassRole` on that role.
+- **A user in account A must read a bucket in account B.** The bucket policy in B must allow the principal and the user's identity policy in A must allow the action. One side alone is not enough.
+- **A user in the same account has no identity policy for a bucket, but the bucket policy names the user.** Access is allowed. Within one account either policy is enough (except KMS keys and role trust policies).
+- **Developers must be able to create roles but must not create administrators.** Require a permissions boundary on every role they create. An SCP would limit the whole account.
+- **An SCP allows all actions but the user still gets `AccessDenied`.** SCPs do not grant permissions. The user needs an identity-based allow.
+- **One policy must give each IAM user access to a personal S3 prefix.** Use `${aws:username}` in the resource ARN. Creating one policy per user is the distractor.
+- **Access must be based on a project tag for many teams.** Use ABAC with `aws:PrincipalTag` and `aws:ResourceTag`.
+- **A deny statement on missing MFA does not block access key calls.** Use `BoolIfExists` on `aws:MultiFactorAuthPresent`.
+- **Find which permissions a role never uses.** Last accessed information or an Access Analyzer unused access analyzer. The credential report covers users' credentials only.
+- **Find S3 buckets or roles shared with external accounts.** IAM Access Analyzer external access findings.
+- **An `aws:SourceIp` condition fails for traffic through a VPC endpoint.** Use `aws:SourceVpce` or `aws:SourceVpc` instead.
+- **A group is named as `Principal` in a bucket policy.** Invalid. Groups are not principals.
+
+### [AWS Key Management Service (KMS) and encryption](../theory/security/kms.md)
+
+- **Encrypt a 1 MB file with KMS.** Call `GenerateDataKey` and encrypt locally (envelope encryption). `Encrypt` is limited to 4 KB.
+- **High-volume S3 uploads with SSE-KMS return `ThrottlingException`.** Enable S3 Bucket Keys. For your own client-side encryption, enable data key caching in the AWS Encryption SDK.
+- **Rotate a customer managed key without changing application code.** Enable automatic rotation. The key ID and alias stay the same. Creating a new key and re-encrypting everything is the distractor.
+- **A compliance rule requires rotation every 90 days.** Set `RotationPeriodInDays` to 90, or use `RotateKeyOnDemand`. Rotation is no longer fixed at one year.
+- **Share an encrypted snapshot or S3 objects with another account.** Use a customer managed key, allow the other account in the key policy, and allow the key in the other account's IAM policy. AWS managed keys cannot be shared.
+- **Move ciphertext to a new KMS key without the application seeing plaintext.** `ReEncrypt`.
+- **A component creates data keys for another component to use later.** `GenerateDataKeyWithoutPlaintext`.
+- **`Decrypt` fails after the code was changed to add tenant information.** The encryption context must match the one used to encrypt.
+- **An IAM policy allows `kms:Decrypt` but access is denied in the same account.** The key policy does not delegate to IAM or does not name the principal.
+- **Data encrypted client-side in one Region must be decrypted in another.** Multi-Region keys.
+- **Audit every use of the key.** Customer managed key (or AWS managed key) with CloudTrail. AWS owned keys are not visible.
+- **Data must be encrypted before it leaves the application, and AWS must never see plaintext.** Client-side encryption. SSE-KMS is the distractor.
+- **The company keeps its own keys outside AWS but wants S3 to do the encryption work.** SSE-C, which must be enabled on new buckets.
+- **A key was deleted by mistake last week.** If still inside the 7 to 30 day waiting period, call `CancelKeyDeletion`. After that the data is lost.
+- **A regulation requires a dedicated single-tenant HSM.** AWS CloudHSM, optionally as a KMS custom key store.
+
+### [AWS Secrets Manager and Systems Manager Parameter Store](../theory/security/secrets-manager-parameter-store.md)
+
+- **Database credentials must rotate automatically every 30 days with the least effort.** Secrets Manager with rotation. Parameter Store has no rotation.
+- **Store non-sensitive configuration at no extra cost.** Parameter Store standard tier. Secrets Manager costs $0.40 per secret per month.
+- **Store a password encrypted at the lowest cost, with no rotation need.** Parameter Store `SecureString`, standard tier.
+- **A Lambda function calls Secrets Manager on every invocation and is slow or throttled.** Cache the value outside the handler, or use the AWS Parameters and Secrets Lambda Extension.
+- **A secret must be readable from a second account.** Resource policy on the secret, plus a customer managed KMS key shared in its key policy. The default `aws/secretsmanager` key blocks this.
+- **Load all settings for one environment in a single call.** `GetParametersByPath` on `/app/prod` with `Recursive` and `WithDecryption`.
+- **A CloudFormation template needs a database password without exposing it.** `{{resolve:secretsmanager:...}}` or `{{resolve:ssm-secure:...}}`. A plaintext parameter default is the distractor.
+- **ECS containers need a secret as an environment variable.** `secrets` with `valueFrom` in the task definition, and permissions on the task execution role. `environment` with a plaintext value is the distractor.
+- **A CodeBuild project needs a Docker Hub password.** `env: secrets-manager:` (or `parameter-store:`) in the buildspec. `env: variables:` exposes it.
+- **Rotation works in a test but fails for a database in a private subnet.** The rotation Lambda function needs the same VPC access as the database and a route to Secrets Manager.
+- **A parameter must be reviewed or deleted after a date.** Advanced parameter with an `Expiration` or `NoChangeNotification` policy.
+- **A secret must be available in a second Region for disaster recovery.** Replicate the secret. Rotation on the primary updates the replica.
+- **Encrypt a Lambda environment variable so that console users cannot read it.** Customer managed key plus encryption helpers, with `kms:Decrypt` in the code. Better still, move the value to Secrets Manager.
+- **A value larger than 4 KB must be stored in Parameter Store.** Advanced tier (8 KB). Above that, use Secrets Manager (64 KB) or S3.
+
+### [AWS Security Token Service (STS)](../theory/security/sts.md)
+
+- **A Lambda function in account A must write to a DynamoDB table in account B.** Create a role in B that trusts the function's execution role, allow `sts:AssumeRole` in A, and call `AssumeRole` in code. DynamoDB access keys for a user in B are the distractor.
+- **A session must last 4 hours but the credentials expire after 1 hour.** Either `DurationSeconds` was not set (default 1 hour), the role's maximum session duration is 1 hour, or the role was assumed through role chaining.
+- **A SaaS vendor needs access to customer accounts.** Cross-account role with an `sts:ExternalId` condition. It prevents the confused deputy problem.
+- **A CLI user must call an API that requires MFA.** Call `GetSessionToken` with `--serial-number` and `--token-code`, then use the temporary credentials.
+- **A mobile application signs in with Google and needs AWS credentials.** Cognito identity pool, or `AssumeRoleWithWebIdentity` directly. `GetFederationToken` with embedded IAM user keys is the distractor.
+- **A corporate SAML identity provider must grant console and API access.** `AssumeRoleWithSAML`.
+- **An EC2 API call fails with a long encoded message.** `DecodeAuthorizationMessage`.
+- **Find the account ID and ARN behind the current credentials.** `GetCallerIdentity`. It needs no permissions.
+- **Reduce a role's permissions for one tenant without creating new roles.** Pass a session policy, or pass session tags and use ABAC conditions.
+- **Leaked temporary credentials must stop working now.** Revoke active sessions on the role (deny by `aws:TokenIssueTime`). Deleting the role's access keys is not possible because a role has none.
+
+### [AWS Certificate Manager and AWS Private CA](../theory/security/acm-private-ca.md)
+
+- **CloudFront needs HTTPS on a custom domain.** Request or import the certificate in `us-east-1`.
+- **A certificate must renew with no manual work.** ACM public certificate with DNS validation. An imported certificate is the distractor.
+- **Internal services need TLS for private domain names.** AWS Private CA. A public ACM certificate cannot validate private names.
+- **TLS must terminate on the EC2 instance itself.** A standard ACM certificate is not exportable. Use a load balancer, or an exportable or third-party certificate.
+- **A developer needs HTTPS in a local test environment quickly.** Self-signed certificate with `openssl`.
+- **The private key of an EC2 key pair is lost.** It cannot be downloaded again. Create a new key pair and replace the public key on the instance.
+
+### [AWS WAF and sensitive data protection](../theory/security/waf.md)
+
+- **Block SQL injection or cross-site scripting against an API Gateway REST API or ALB.** AWS WAF with managed rules. Security groups and network ACLs work on IP and port only.
+- **One IP address floods a login endpoint.** WAF rate-based rule with a scope-down statement on the path.
+- **Block requests from specific countries.** WAF geo match rule, or CloudFront geo restriction.
+- **Protect an API behind a Network Load Balancer.** WAF cannot attach to an NLB. Put an ALB or CloudFront in front.
+- **Application logs contain email addresses and card numbers.** CloudWatch Logs data protection policy to mask them, and fix the code to stop logging them.
+- **Find which S3 buckets hold PII.** Amazon Macie.
+- **Redact PII from free text before storing it.** Amazon Comprehend PII detection.
+
+## Developer tools and management
+
+### [AWS CloudFormation](../theory/developer-tools/cloudformation.md)
+
+- **Only one section is mandatory.** `Resources`. `AWSTemplateFormatVersion` and `Parameters` are optional.
+- **Keep the database when the stack is deleted.** `DeletionPolicy: Retain` or `Snapshot`. Termination protection and stack policies do not keep individual resources.
+- **Prevent an update from replacing a production database.** A stack policy that denies `Update:Replace` and `Update:Delete`. To keep the old data if a replacement does happen, add `UpdateReplacePolicy`.
+- **See what an update will do before it runs.** Create a change set. Drift detection shows past out-of-band changes, not future ones.
+- **Share a VPC ID between stacks owned by different teams.** `Outputs` with `Export` and `Fn::ImportValue`. Nested stacks fit a single application made of reusable parts.
+- **The exporting stack will not delete.** Another stack still imports its value.
+- **The stack must wait until software on the instance is installed.** `CreationPolicy` plus `cfn-signal`. `DependsOn` only orders resource creation and knows nothing about what happens inside the instance.
+- **Apply a metadata change to running instances on stack update.** `cfn-hup`.
+- **A template with IAM roles fails from the CLI.** Add `--capabilities CAPABILITY_IAM`, or `CAPABILITY_NAMED_IAM` when the roles have explicit names. A SAM template with nested applications needs `CAPABILITY_AUTO_EXPAND`.
+- **Pass a database password to a template.** Dynamic reference to Secrets Manager. A `NoEcho` parameter is weaker, and a plain parameter or mapping is wrong.
+- **Always use the latest AMI ID without editing the template.** Parameter of type `AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>` with a public Parameter Store path as default.
+- **Deploy the same template to many accounts and Regions.** StackSets.
+- **A stack is stuck creating a custom resource for an hour.** The Lambda function did not send a response to the `ResponseURL`.
+- **Local Lambda code referenced in a template.** Run `aws cloudformation package` (or `sam package`) first. `deploy` alone does not upload code.
+- **A Region-specific value such as an AMI ID with no user input.** `Mappings` with `Fn::FindInMap` and `AWS::Region`.
+
+### [AWS CodeDeploy](../theory/developer-tools/codedeploy.md)
+
+- **Order the hooks for an in-place deployment.** `ApplicationStop`, `DownloadBundle`, `BeforeInstall`, `Install`, `AfterInstall`, `ApplicationStart`, `ValidateService`. Options that put `BeforeInstall` before `ApplicationStop` are wrong.
+- **Run a smoke test after the application starts on EC2.** Use `ValidateService`. `AfterInstall` runs before the application starts.
+- **Validate a new Lambda version before it gets traffic.** Use a `BeforeAllowTraffic` hook function. Lambda has only two hooks.
+- **Shift 10 percent of Lambda traffic, wait, then shift the rest.** Canary, for example `CodeDeployDefault.LambdaCanary10Percent5Minutes`. Linear shifts 10 percent repeatedly.
+- **Deployment must stop and revert when the error rate rises.** Add a CloudWatch alarm to the deployment group and enable automatic rollback on alarm.
+- **What happens on a rollback.** CodeDeploy creates a new deployment with a new ID that deploys the last known good revision.
+- **Deploy to on-premises servers.** Install and register the agent. Only in-place is possible. Lambda and ECS distractors do not apply.
+- **Deployment to EC2 fails immediately and every event is skipped.** The agent is not running or the instance has no instance profile.
+- **Lambda and ECS deployments need the agent.** False. The agent is for EC2/on-premises only.
+- **Zero capacity loss during an EC2 deployment.** Blue/green. In-place with `OneAtATime` still takes one instance out.
+- **Fastest EC2 deployment that accepts downtime.** `CodeDeployDefault.AllAtOnce`.
+- **Test an ECS replacement task set before production traffic.** Add a test listener and run tests in `AfterAllowTestTraffic`.
+- **Notify a team when a deployment fails.** Add an SNS trigger to the deployment group, or an EventBridge rule on the deployment state change event.
+- **`appspec.yml` and `buildspec.yml` mixed up.** `appspec.yml` is CodeDeploy and has `hooks`. `buildspec.yml` is CodeBuild and has `phases`.
+
+### [AWS Serverless Application Model (AWS SAM)](../theory/developer-tools/sam.md)
+
+- **Which line makes a template a SAM template.** `Transform: AWS::Serverless-2016-10-31`. `Resources` is still required. `Globals` is optional.
+- **Shift 10 percent of traffic to a new Lambda version, then the rest after 10 minutes, with automatic rollback.** `AutoPublishAlias` plus `DeploymentPreference` with `Type: Canary10Percent10Minutes` and `Alarms`. Do not build this by hand with alias weights.
+- **Run a validation function before traffic shifts.** `Hooks.PreTraffic`. The hook must report back to CodeDeploy.
+- **Test a function locally with a sample S3 event.** `sam local generate-event s3 put` and `sam local invoke -e`.
+- **Test the whole API locally.** `sam local start-api`. `sam local start-lambda` is for SDK-driven integration tests.
+- **Fast iteration against a real cloud stack during development.** `sam sync --watch`. Not for production.
+- **Same settings for all functions.** `Globals`. A resource can override or extend, never remove.
+- **Least-privilege access to one table.** `DynamoDBCrudPolicy` with `TableName`. A full-access managed policy is the distractor.
+- **Deploy the same template to a staging stack.** `sam deploy --config-env staging` or a different `--stack-name` with `--parameter-overrides`.
+- **`sam package` or `sam deploy`.** `package` only uploads and rewrites. `deploy` creates and executes the change set. `sam build` comes before both.
+- **Need a sort key or a GSI.** `AWS::DynamoDB::Table`, not `AWS::Serverless::SimpleTable`.
+- **Share a serverless application across the organization.** Publish to SAR with `sam publish`, consume with `AWS::Serverless::Application`.
+- **Stream logs of a deployed function from the terminal.** `sam logs --tail`.
+
+### [AWS AppConfig](../theory/developer-tools/appconfig.md)
+
+- **Release a feature to users gradually and turn it off at once if errors rise.** AppConfig feature flag with a linear or canary strategy and a CloudWatch alarm on the environment.
+- **Change a setting in many Lambda functions without redeploying them.** AppConfig with the Lambda extension. Environment variables need a function update for each function.
+- **Prevent a malformed configuration from reaching production.** Add a JSON Schema validator, or a Lambda validator for logic checks.
+- **Which API calls fetch configuration.** `StartConfigurationSession` then `GetLatestConfiguration`. `GetConfiguration` is deprecated and is the distractor.
+- **Lambda function calls AppConfig on every invocation and is slow.** Add the AppConfig Agent Lambda extension, which caches locally on port 2772.
+- **Configuration updated in S3 but the application did not change.** Start a new AppConfig deployment. AppConfig reads the source only at deployment time.
+- **Store a database password.** Secrets Manager, not AppConfig feature flags.
+
+### [AWS CLI and SDKs](../theory/developer-tools/cli-sdk.md)
+
+- **A list command against thousands of resources times out.** Use `--page-size` with a smaller number. `--max-items` only limits what is printed, and `--query` filters after the data arrives.
+- **Code on EC2 needs AWS access.** Attach an IAM role through an instance profile. The SDK reads it from IMDS. Storing keys in the code, a config file on the AMI, or user data is the wrong answer.
+- **An app on EC2 has a role but uses the wrong permissions.** Environment variables or a credentials file sit earlier in the chain and override the instance profile. Remove them.
+- **Check whether a user may launch an instance without launching it.** `--dry-run`. `DryRunOperation` means allowed, `UnauthorizedOperation` means denied.
+- **An API error contains a long encoded string.** `aws sts decode-authorization-message`, with `sts:DecodeAuthorizationMessage` allowed.
+- **Calls to a service fail with `ThrottlingException` during bursts.** Retry with exponential backoff and jitter. The SDK does this already, so raising `max_attempts` or using the SDK instead of raw HTTP calls is the fix.
+- **A `400` validation error is retried forever in custom code.** Do not retry client errors. Retry only `5xx` and throttling.
+- **Requests fail with a signature expiry error on one server only.** Clock skew on that server.
+- **`--query` versus `--filters`.** `--query` is client-side JMESPath. `--filters` is server-side and reduces the response size.
+- **Run CLI commands without installing anything or creating access keys.** CloudShell.
+- **Requests wait or time out while the service is not throttling, and the application uses many threads with one SDK client.** The connection pool is smaller than the thread pool. Raise the maximum connections of the client or lower the thread count.
+- **A function or service creates a new SDK client or database connection for every request.** Create it once and reuse it. In Lambda, create it outside the handler.
+
+### [AWS Cloud Development Kit (AWS CDK)](../theory/developer-tools/cdk.md)
+
+- **Define infrastructure in Python or TypeScript with loops and reusable components.** CDK. SAM and CloudFormation are declarative YAML or JSON.
+- **First `cdk deploy` to a new account or Region fails.** Run `cdk bootstrap` for that environment.
+- **See the CloudFormation template the code will produce.** `cdk synth`. See what will change against the deployed stack: `cdk diff`.
+- **Verify that a stack contains an encrypted bucket without deploying.** A fine-grained assertion with `Template.fromStack` and `hasResourceProperties`.
+- **Detect any unintended template change during a refactor.** A snapshot test.
+- **Run a Lambda function from a CDK app locally.** `cdk synth`, then `sam local invoke -t cdk.out/<Stack>.template.json`.
+- **Need a property the L2 construct does not expose.** Use the L1 `Cfn*` construct or an escape hatch. Do not abandon CDK for raw templates.
+- **Highest-level construct that creates a load-balanced Fargate service in a few lines.** An L3 pattern.
+- **Pass a value such as the stage name at deploy time.** Context with `-c stage=prod`, read by `tryGetContext`.
+
+### [AWS CodeBuild](../theory/developer-tools/codebuild.md)
+
+- **A build needs a database password.** Store it in Secrets Manager or as a Parameter Store `SecureString`, and reference it under `env.secrets-manager` or `env.parameter-store`. Plaintext `env.variables` is the distractor.
+- **Same variable in the buildspec, the project, and the `StartBuild` call.** The `StartBuild` value wins, then the project, then the buildspec.
+- **Build downloads the same dependencies on every run.** Add a `cache` section with an S3 cache. For repeated large Docker builds, use local Docker layer cache.
+- **`docker build` fails with a Docker daemon error.** Enable privileged mode on the project.
+- **Tests must reach a private RDS instance.** Configure the project with the VPC, private subnets, and security groups. A NAT gateway provides internet access.
+- **Commands must run even when the tests fail.** Put them in the `finally` block of the phase. The `post_build` phase also runs after a failed `build` phase, so check `CODEBUILD_BUILD_SUCCEEDING` there.
+- **Pass a value from the build to a later pipeline action.** List it under `env.exported-variables` and give the build action a variable namespace.
+- **Test a buildspec without committing.** Run the build locally with the CodeBuild agent.
+- **Buildspec is not in the repository root or has another name.** Set the buildspec path in the project or use `buildspecOverride`.
+
+### [AWS CodePipeline](../theory/developer-tools/codepipeline.md)
+
+- **Start a pipeline on a commit to a GitHub repository.** Use a connection (AWS CodeConnections) as the source. Polling and personal access tokens are distractors.
+- **Start a pipeline only for a Git tag or only for changes in one folder.** V2 pipeline with trigger filters on tags or file paths.
+- **Require a human decision before production.** Add a manual approval action before the deploy stage, with an SNS topic for notification.
+- **Notify a team when a pipeline fails.** EventBridge rule on `CodePipeline Pipeline Execution State Change` with state `FAILED`, target SNS.
+- **Deploy to another account.** Customer managed KMS key on the artifact bucket, bucket policy for the other account, and a cross-account role in `roleArn`.
+- **Deploy to another Region.** Add an artifact bucket for that Region and set the action `region`. CodePipeline copies the artifact.
+- **Every commit must be deployed in order, none skipped.** `QUEUED` execution mode. The default `SUPERSEDED` mode lets a newer execution overtake.
+- **A failed production stage must return to the last good version automatically.** Configure automatic stage rollback on a V2 pipeline, or automatic rollback in CodeDeploy for the deployment itself.
+- **Review infrastructure changes before they apply.** CloudFormation `CHANGE_SET_REPLACE`, manual approval, then `CHANGE_SET_EXECUTE`.
+- **Stop changes from reaching production during an incident.** Disable the transition into the production stage.
+
+### [AWS Amplify](../theory/developer-tools/amplify.md)
+
+- **Separate dev, test, and prod environments for a web app with the least setup.** Connect one Git branch per environment in Amplify Hosting. Building separate pipelines and S3 buckets by hand is the distractor.
+- **Reviewers must see a change before it merges.** Pull request previews.
+- **A feature branch must not be publicly reachable.** Branch password protection.
+- **Deploy every `release*` branch automatically.** Pattern-based branch deployments.
+- **Add sign-up and sign-in to a frontend quickly.** Amplify Auth, which provisions and calls Cognito.
+- **Which service fits which environment example.** Amplify branches for full-stack web apps, Lambda aliases for function versions, API Gateway stages for APIs, container image tags for containers.
+
+### [AWS CodeArtifact and AWS CodeCommit](../theory/developer-tools/codeartifact-codecommit.md)
+
+- **Builds must use approved copies of public npm packages, even if the registry is down.** CodeArtifact repository with an external connection to `public:npmjs`, used as an upstream.
+- **CodeBuild fails to install private packages.** Add `aws codeartifact login` to `pre_build` and the token permissions to the service role. Long-lived credentials in the buildspec are the distractor.
+- **Share packages across accounts.** Domain policy and repository policy. Copying packages between accounts is the distractor.
+- **Deploy to production only for a release.** Trigger the pipeline on a Git tag, or use a release branch with a manual approval.
+
+### [AWS Systems Manager](../theory/developer-tools/systems-manager.md)
+
+- **Shell access to an instance in a private subnet with no SSH port open.** Session Manager. A bastion host and key pairs are the distractors.
+- **Audit who connected to an instance and what they typed.** Session Manager with CloudTrail and session logging to S3 or CloudWatch Logs.
+- **Run a script on 200 instances selected by tag.** Run Command with `AWS-RunShellScript`. SSH loops and user data are the distractors.
+- **Instance has the agent but is not managed.** Attach an instance profile with `AmazonSSMManagedInstanceCore`.
+- **Store environment-specific configuration values.** Parameter Store. Use AppConfig when the question adds validation, gradual rollout, or feature flags.
+
+## Observability
+
+### [Amazon CloudWatch](../theory/observability/cloudwatch.md)
+
+- **Memory or disk space use of an EC2 instance.** Install the unified CloudWatch agent. Detailed monitoring changes the interval from 5 minutes to 1 minute. Its optional metric categories add only CPU and GPU metrics, never memory or disk space.
+- **Custom metric from Lambda with the least overhead.** Embedded metric format written to stdout. `PutMetricData` adds a synchronous API call and can be throttled.
+- **Metric from existing logs without code changes.** Metric filter on the log group, then an alarm on the new metric.
+- **Sub-minute alerting.** High-resolution custom metric (`StorageResolution` of 1) plus a high-resolution alarm (10, 20, or 30 seconds). EC2 detailed monitoring is 1 minute, except the optional 10-second `CPUUtilization10Sec` metric from a metric category.
+- **Alarm should fire only when the error is sustained.** Raise evaluation periods and use datapoints to alarm (M of N). Do not lengthen the period alone.
+- **Metric emitted only when errors occur and the alarm flaps to `INSUFFICIENT_DATA`.** Set `TreatMissingData` to `notBreaching`.
+- **Too many alarms for one incident.** Composite alarm. It cannot trigger Auto Scaling or EC2 actions.
+- **Real-time log processing or streaming to OpenSearch, Firehose, or Lambda.** Subscription filter. Export to S3 is batch and can lag by up to 12 hours.
+- **Find the slowest requests or count errors by field across log groups.** Logs Insights with `filter`, `stats`, and `sort`. A metric filter only counts going forward.
+- **Mask credit card numbers or email addresses in logs.** CloudWatch Logs data protection policy. Macie scans S3, not log groups. Only new events are masked.
+- **Logs kept forever and cost grows.** Set a retention policy on the log group. The default is never expire.
+- **Latency SLA question.** Use `p99` or `p95`, not `Average`.
+- **Test an API endpoint every minute from outside, even with no traffic.** Synthetics canary. RUM needs real users.
+- **Who called an API.** That is [CloudTrail](../theory/observability/cloudtrail.md), not CloudWatch.
+- **Cheap log class but need a subscription filter or metric filter.** Not possible on Essentials (Infrequent Access). Use Standard.
+
+### [AWS X-Ray](../theory/observability/x-ray.md)
+
+- **Search or group traces by user ID, tenant, or order type.** Add an annotation. Metadata is not indexed.
+- **Store a large object with the trace for later debugging only.** Metadata.
+- **Enable tracing on Lambda with the least effort.** Turn on active tracing (`TracingConfig` mode `Active`, or `Tracing: Active` in SAM). Do not install a daemon. Do not add a layer for the daemon.
+- **Enable tracing on ECS or Fargate.** Add the daemon as a sidecar container, expose UDP 2000, and grant the task role `AWSXRayDaemonWriteAccess`. The task execution role is the wrong role.
+- **Enable tracing on Elastic Beanstalk.** Set `XRayEnabled: true` in `.ebextensions` or the console, and add permissions to the instance profile.
+- **Application on EC2 is instrumented but nothing arrives.** The daemon is missing or the instance profile lacks permissions. The SDK alone never calls the X-Ray API.
+- **Reduce tracing cost without code changes.** Lower the rate in a central sampling rule. Local rules need a redeploy.
+- **Trace every request for one endpoint during an incident.** Add a rule with priority 1, a matching URL path, and a rate of 100 percent.
+- **Which port must be open between application and daemon.** UDP 2000.
+- **Which header carries the trace ID.** `X-Amzn-Trace-Id`. In Lambda the value is in `_X_AMZN_TRACE_ID`.
+- **Get full trace data through the API.** `GetTraceSummaries` returns IDs, then `BatchGetTraces` returns segments. `GetServiceGraph` returns the map only.
+- **Find which downstream call is slow in a microservice chain.** X-Ray trace map and subsegment timeline. CloudWatch metrics show that latency is high, not where.
+- **Who deleted a resource.** [CloudTrail](../theory/observability/cloudtrail.md), not X-Ray.
+- **New project in 2026 asks for the recommended instrumentation.** OpenTelemetry with ADOT or Application Signals, with traces still sent to X-Ray. The X-Ray SDKs and daemon are in maintenance mode.
+
+### [AWS CloudTrail](../theory/observability/cloudtrail.md)
+
+- **Who terminated the instance, deleted the table, or changed the security group.** CloudTrail event history or a trail. CloudWatch Logs holds application output, and X-Ray holds request traces.
+- **Who downloaded or deleted an S3 object.** Enable S3 data events on a trail. Management events do not include object-level calls. S3 server access logs are the other option.
+- **Prove log files were not tampered with.** Log file integrity validation with digest files and `validate-logs`.
+- **Get notified in near real time when a specific API is called.** EventBridge rule on the CloudTrail event, not polling S3.
+- **Detect an unusual spike in API calls or errors.** CloudTrail Insights.
+
+## Machine learning and AI
+
+### [AI security (task 2.3)](../theory/ai/ai-security.md)
+
+- **Prompts must not travel over the public internet.** Interface VPC endpoint for `bedrock-runtime` (AWS PrivateLink). A gateway endpoint is only for S3 and DynamoDB. A NAT gateway still uses the internet.
+- **Compliance asks for proof that prompts do not train models.** Amazon Bedrock does not use inputs or outputs to train base models and does not share them with model providers. No setting needs to be changed. For other AI services, use an AI services opt-out policy.
+- **Customer names and emails must be removed from summaries, but the summary must still be returned.** Sensitive information filter with the mask action. Block would return the blocked message instead.
+- **The assistant must refuse investment advice.** Denied topic. A word filter only matches exact terms.
+- **Users try "ignore previous instructions".** Prompt attack filter, with user input tagged on `InvokeModel`. A longer system prompt is not a control.
+- **Same safety rules for a model hosted outside Bedrock.** `ApplyGuardrail`.
+- **An agent must never delete records, whatever the prompt says.** Deterministic control: a `forbid` policy in AgentCore and no delete permission on the execution role. A guardrail is content filtering, not authorization.
+- **Refunds over a threshold need a manager.** Human-in-the-loop: return of control or an inline approval tool, or user confirmation on the action.
+- **One user saw another user's conversation context.** Missing session isolation: use a unique session ID per user and conversation on AgentCore Runtime.
+- **Support engineers can read full prompts with PII in CloudWatch Logs.** Add a log group data protection policy to mask, restrict log access, and keep `logs:Unmask` away from general roles.
+- **Team enables guardrail tracing in production and logs the response object.** The trace contains unmasked matches. Disable the trace or strip it before logging.
+- **A question asks who designs the organization's guardrail strategy.** Out of scope for this exam. Pick the answer where the developer applies an existing guardrail.
+- **Data must stay in the EU.** Regional model ID or an `eu.` inference profile. Not a `global.` profile.
+
+### [AI-assisted development](../theory/ai/ai-assisted-development.md)
+
+- **Requirements must be agreed and traceable before code is generated.** Spec-driven development with Kiro. Inline completion is the distractor.
+- **Find vulnerabilities and hardcoded secrets while coding.** Security scanning in the AI coding tool or a hook before commit. Post-deployment scanning is later and costlier.
+- **Create unit tests for an existing module quickly.** AI test generation with the coding assistant, then review and run them. "Skip tests because the AI wrote the code" is always wrong.
+- **Run tests automatically each time the agent edits code.** A Kiro hook with a command action. A steering file does not execute commands.
+- **A production alarm fired and the developer must find the cause across metrics, logs, and recent deployments.** CloudWatch investigations or AWS Ops Agent. Writing Logs Insights queries by hand across services is the slower distractor.
+- **A developer gets an "access denied" error in the Lambda console.** AWS assistant error diagnosis. The older name in study material is Amazon Q Developer in the console.
+- **Assess each pull request for release risk before deployment.** AWS Ops Agent Code Change Risk Analysis. It recommends, and the merge or production approval remains a controlled step.
+- **Use an AI agent inside a CodeBuild job.** Kiro CLI in headless mode with an API key from Secrets Manager. The IDE and the console assistant cannot run in a pipeline.
+- **An answer lets the AI deploy to production with no review or rollback.** Wrong. Prefer answers that keep human approval or alarm-based rollback.
+- **A suggestion matches open source code.** Use code references and the reference log to check the license. Do not ignore attribution.
+- **A developer wants to paste a stack trace that includes an access key.** Remove the secret first, then rotate the key if it was exposed.
+- **A question names Amazon CodeGuru Reviewer for a new project.** It no longer accepts new repository associations. Choose the AI coding tool's review or another current service.
+
+### [Amazon Bedrock](../theory/ai/bedrock.md)
+
+- **Code must work with several model providers without rewriting the payload.** Use `Converse`. `InvokeModel` needs a provider-specific body.
+- **Chat UI shows nothing until the full answer arrives.** Use `ConverseStream` or `InvokeModelWithResponseStream`, and grant `bedrock:InvokeModelWithResponseStream`. Allowing only `bedrock:InvokeModel` is the distractor.
+- **`AccessDeniedException` on the first call to a third-party model, IAM allows `bedrock:InvokeModel`.** The caller lacks `aws-marketplace:Subscribe`, or the Anthropic FTU form is missing. "Request access on the Model access page and wait" is outdated for commercial Regions.
+- **Lambda in a private subnet times out calling Bedrock.** Add an interface VPC endpoint for `bedrock-runtime` or a NAT gateway. Changing the IAM role does not fix a network path.
+- **Frequent `ThrottlingException` during traffic peaks.** Add retry with exponential backoff and jitter, then use a cross-Region inference profile or request a quota increase. Provisioned Throughput fits steady predictable load, not a first response to bursts.
+- **Process 100,000 documents overnight at the lowest cost.** Batch inference with `CreateModelInvocationJob` and S3. Not a loop of on-demand calls.
+- **Data must stay in the EU but more capacity is needed.** Use a geographic `eu.` inference profile. A `global.` profile can route anywhere.
+- **Screen user text before sending it to a model hosted outside Bedrock.** Call `ApplyGuardrail`. Attaching a guardrail to `InvokeModel` only covers Bedrock models.
+- **Return source documents so the application builds its own prompt.** `Retrieve`. `RetrieveAndGenerate` returns a generated answer with citations.
+- **An SCP denies all Regions except two and cross-Region inference fails.** Allow the destination Regions of the profile, or `aws:RequestedRegion` equal to `unspecified` for global profiles.
+- **Need per-team cost tracking for the same model.** Application inference profiles with cost allocation tags.
+- **API Gateway returns a timeout after 29 seconds on long generations.** Set the REST API integration response transfer mode to `STREAM`, or move to an asynchronous pattern.
+
+### [Amazon Bedrock AgentCore](../theory/ai/bedrock-agentcore.md)
+
+- **Each user's agent conversation must be isolated from every other user's.** AgentCore Runtime with a unique `runtimeSessionId` per user. Each session runs in its own microVM. A shared Lambda execution environment is the distractor.
+- **An agent must not issue refunds above a limit, even if a user tricks the model.** Policy in AgentCore attached to the gateway in `ENFORCE` mode. Adding the rule to the system prompt is not deterministic.
+- **A sensitive action must wait for a person to approve.** Human-in-the-loop: an inline function tool (return of control) that pauses the agent, or an approval condition in policy. Not a guardrail content filter.
+- **The agent calls a third-party API on behalf of the signed-in user.** AgentCore Identity with an OAuth credential provider and the user federation flow. Not a shared API key in an environment variable.
+- **Existing Lambda functions must become agent tools without rewriting.** Add them as AgentCore Gateway targets. Gateway translates MCP to Lambda invocations.
+- **End users sign in with Amazon Cognito and call the agent directly.** Configure JWT inbound auth with the user pool discovery URL. IAM SigV4 would require AWS credentials on the client.
+- **The agent must remember user preferences next week.** AgentCore Memory long-term memory. Session state in the microVM is gone when the session ends.
+- **New prompt version must be tested before production traffic sees it.** Deploy a new runtime version and point a named endpoint at it. `DEFAULT` moves to the newest version automatically.
+- **Team wants to see what a policy would block before turning it on.** `LOG_ONLY` mode, then switch to `ENFORCE`.
+- **New agent project, which service.** Amazon Bedrock AgentCore. Bedrock Agents Classic is closed to new customers.
+
+### [Kiro and Amazon Q Developer](../theory/ai/kiro-amazon-q-developer.md)
+
+- **Team wants requirements, a design, and a task list agreed before the agent writes code.** Spec-driven development with Kiro specs. Inline completion or free chat is the distractor.
+- **Agent keeps using the wrong library and naming style.** Add a steering file (`tech.md`, `structure.md`). Repeating the instruction in each prompt does not scale.
+- **Run the linter and unit tests every time the agent changes a file.** A hook with a `PostFileSave` trigger and a `command` action. A steering file only gives guidance and does not execute anything.
+- **Rules for API handlers should load only when editing API files.** Steering with `inclusion: fileMatch` and a `fileMatchPattern`.
+- **Fix a bug in a critical path without changing other behavior.** A Bugfix Spec. It records unchanged behavior and generates regression tests.
+- **Generate tests and review code inside the pipeline with no human at the keyboard.** Kiro CLI with `--no-interactive` and an API key. The IDE cannot run in CI.
+- **New developer on a sensitive code base wants to approve every change.** Supervised mode. Accept file changes (Autopilot) applies edits without asking.
+- **Agent must query an internal ticket system.** Add an MCP server in `.kiro/settings/mcp.json`. Pasting ticket text into chat is manual and stale.
+- **Company still uses the Amazon Q Developer plugin and asks what to plan for.** Migrate to Kiro before 2027-04-30. Java and .NET transformations move to AWS Transform.
+- **A question mentions "Amazon Q Developer in the console" for resource questions.** The current name is AWS assistant. IAM policies keep the `q` prefix.
+- **Agent must not read `.env` files.** `.kiroignore` or a deny permission rule. A steering instruction is advice to the model, not an access control.
+
+### [Amazon Quick (AWS Quick)](../theory/ai/amazon-quick.md)
+
+- **Business analysts need a no-code assistant that answers from company documents and triggers workflows.** Amazon Quick. Amazon Bedrock is the distractor: it is an API for developers, not a workspace for business users.
+- **Developers need an AI agent that writes and reviews code.** Kiro. Amazon Quick is not a development tool.
+- **An application must call a foundation model from Lambda.** Amazon Bedrock `Converse`. Quick has no role in application inference.
+- **Give Quick agents the ability to create a ticket through an internal REST API.** Register the API as a connector from its OpenAPI specification, or expose it as a remote MCP server. Do not grant users direct database access.
+- **A question asks only for dashboards, datasets, or embedded analytics.** That is Amazon Quick Sight, which is out of scope, so it is not the tested answer.
+- **Agent must not act beyond what the user may do.** Use user OAuth on the connector so actions run as the signed-in user. A shared service credential gives every user the same rights.
+- **Old material mentions Amazon QuickSight or Amazon Quick Suite.** Same lineage. QuickSight is now the Quick Sight feature inside Quick.

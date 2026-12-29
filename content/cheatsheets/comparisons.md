@@ -5,3 +5,663 @@
 Every comparison section from the theory files, grouped by category. Use it to separate things that questions offer as competing options.
 
 This file is generated. Edit the theory file, then run `just content-build`.
+
+## Concepts
+
+### [Caching strategies](../theory/concepts/caching-strategies.md)
+
+| Aspect                     | Lazy loading           | Write-through                |
+| -------------------------- | ---------------------- | ---------------------------- |
+| When data enters the cache | On the first read miss | On every write               |
+| Stale data                 | Possible               | No                           |
+| Cache size                 | Only requested data    | All written data             |
+| Read miss penalty          | Three trips            | None for written keys        |
+| Write penalty              | None                   | Two trips                    |
+| After node failure         | Refills on demand      | Missing data until rewritten |
+
+### [Deployment strategies](../theory/concepts/deployment-strategies.md)
+
+| Pair                       | Difference                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Rolling vs immutable       | Rolling reuses instances and reduces capacity. Immutable uses new instances and keeps the old ones until the end            |
+| Immutable vs blue/green    | Immutable stays in one environment behind the same load balancer. Blue/green uses a second environment and a traffic switch |
+| Canary vs linear           | Canary has two steps. Linear has many equal steps                                                                           |
+| Canary vs A/B testing      | Canary checks that a release is safe. A/B testing compares variants on a business metric                                    |
+| Feature flag vs deployment | A flag changes behavior without new code on the targets                                                                     |
+
+## Compute
+
+### [AWS Elastic Beanstalk](../theory/compute/elastic-beanstalk.md)
+
+| Need               | Elastic Beanstalk              | CloudFormation            | ECS and Fargate                     | Lambda            |
+| ------------------ | ------------------------------ | ------------------------- | ----------------------------------- | ----------------- |
+| Unit of deployment | Source bundle or Docker image  | Template of any resources | Container image and task definition | Function package  |
+| You manage         | Code and configuration options | Every resource definition | Task definitions, services          | Code              |
+| Server access      | Yes (EC2 instances)            | Depends on resources      | EC2 launch type only                | No                |
+| Best for           | Standard web apps and workers  | Arbitrary infrastructure  | Containerized microservices         | Event-driven code |
+
+| Elastic Beanstalk policy | CodeDeploy equivalent for EC2                              |
+| ------------------------ | ---------------------------------------------------------- |
+| All at once              | `CodeDeployDefault.AllAtOnce`                              |
+| Rolling                  | `CodeDeployDefault.OneAtATime` or `HalfAtATime` (in-place) |
+| Immutable, blue/green    | Blue/green deployment with a new Auto Scaling group        |
+
+### [AWS Lambda](../theory/compute/lambda.md)
+
+| Need                                                | Lambda                                         | Alternative                                                 |
+| --------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------- |
+| Long-running or stateful process                    | Bounded by the function timeout                | ECS or Fargate task, or Step Functions for orchestration    |
+| Container with full control of runtime and ports    | Container image must implement the Runtime API | [ECS and Fargate](../theory/containers/ecs-fargate.md)      |
+| Edge logic on every viewer request, sub-millisecond | Lambda@Edge is heavier                         | CloudFront Functions                                        |
+| Managed web platform with EC2 access                | Not applicable                                 | [Elastic Beanstalk](../theory/compute/elastic-beanstalk.md) |
+
+| Property                       | CloudFront Functions                                                                        | Lambda@Edge                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Language                       | JavaScript                                                                                  | Node.js, Python                                           |
+| Events                         | Viewer request, viewer response                                                             | Viewer and origin request and response                    |
+| Network and file system access | One network call per invocation, only to an origin of the same distribution. No file system | Yes                                                       |
+| Request body access            | No                                                                                          | Yes                                                       |
+| Package size                   | 10 KB                                                                                       | 50 MB                                                     |
+| Memory                         | 2 MB                                                                                        | 128 MB on viewer events, up to 10,240 MB on origin events |
+| Scale                          | Millions of requests per second                                                             | 10,000 requests per second per Region                     |
+
+### [Amazon EC2 for developers](../theory/compute/ec2.md)
+
+| Topic      | Instance metadata                             | User data                          |
+| ---------- | --------------------------------------------- | ---------------------------------- |
+| Content    | Facts about the instance and role credentials | Script or configuration you supply |
+| Path       | `/latest/meta-data/`                          | `/latest/user-data`                |
+| Written by | AWS                                           | You                                |
+
+| Credential source        | Scope                          | Used by                                  |
+| ------------------------ | ------------------------------ | ---------------------------------------- |
+| Instance profile         | Every process on the instance  | Applications on EC2, ECS container agent |
+| ECS task role            | One task                       | Containers in an ECS task                |
+| Lambda execution role    | One function                   | Lambda                                   |
+| IRSA or EKS Pod Identity | One Kubernetes service account | Pods on EKS                              |
+
+## Containers
+
+### [Amazon ECS and AWS Fargate](../theory/containers/ecs-fargate.md)
+
+| Need              | ECS on Fargate                  | ECS on EC2                                                       | EKS                              | Lambda                  |
+| ----------------- | ------------------------------- | ---------------------------------------------------------------- | -------------------------------- | ----------------------- |
+| Server management | None                            | You manage instances                                             | Nodes or Fargate                 | None                    |
+| Orchestration API | ECS                             | ECS                                                              | Kubernetes                       | Not applicable          |
+| Pricing unit      | Task vCPU and memory per second | EC2 instances                                                    | Cluster fee plus compute         | Requests and duration   |
+| Maximum run time  | Unlimited                       | Unlimited                                                        | Unlimited                        | Function timeout        |
+| Best for          | Most containerized services     | GPUs, special instance types, daemon tasks, cost tuning at scale | Teams standardized on Kubernetes | Short event-driven code |
+
+| Elastic Beanstalk Docker                         | ECS                                                 |
+| ------------------------------------------------ | --------------------------------------------------- |
+| Platform manages the cluster for one application | You define clusters, services, and task definitions |
+| `Dockerrun.aws.json`                             | Task definition                                     |
+
+### [Amazon ECR](../theory/containers/ecr.md)
+
+| Property                 | ECR private                                | ECR Public                                                     | Docker Hub                                  |
+| ------------------------ | ------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------- |
+| Endpoint                 | `<account>.dkr.ecr.<region>.amazonaws.com` | `public.ecr.aws`                                               | `docker.io`                                 |
+| Access control           | IAM and repository policies                | Anyone can pull                                                | Docker accounts                             |
+| Pull limits              | Service quotas on API rates                | 1 pull per second unauthenticated, 10 per second authenticated | Rate limits for anonymous and free accounts |
+| Works with VPC endpoints | Yes                                        | API calls only, through the `us-east-1` endpoint               | No                                          |
+
+### [Amazon EKS](../theory/containers/eks.md)
+
+| Topic                   | Amazon ECS                                           | Amazon EKS                              |
+| ----------------------- | ---------------------------------------------------- | --------------------------------------- |
+| Workload definition     | Task definition (JSON)                               | Manifest (YAML): Deployment, Pod        |
+| Unit                    | Task                                                 | Pod                                     |
+| Long-running controller | Service                                              | Deployment plus Service                 |
+| Workload IAM            | Task role                                            | IRSA or EKS Pod Identity                |
+| Image pull identity     | Task execution role                                  | Node role or Fargate pod execution role |
+| Health checks           | Container `healthCheck`, load balancer health checks | Liveness, readiness, startup probes     |
+| Rolling update knobs    | `minimumHealthyPercent`, `maximumPercent`            | `maxUnavailable`, `maxSurge`            |
+| Control plane cost      | None                                                 | Per cluster hour                        |
+
+See [ECS and Fargate](../theory/containers/ecs-fargate.md) and [Docker basics](../theory/containers/docker-basics.md).
+
+### [Docker basics](../theory/containers/docker-basics.md)
+
+| Topic         | Image                       | Container                             |
+| ------------- | --------------------------- | ------------------------------------- |
+| State         | Immutable, read-only layers | Running process with a writable layer |
+| Stored in     | Registry                    | Host or task                          |
+| Identified by | Tag or digest               | Container ID or name                  |
+
+| Topic    | `CMD`                                          | `ENTRYPOINT`        |
+| -------- | ---------------------------------------------- | ------------------- |
+| Role     | Default command or default arguments           | Fixed executable    |
+| Override | Arguments after the image name in `docker run` | `--entrypoint` flag |
+
+## Storage
+
+### [Amazon S3 and S3 Glacier](../theory/storage/s3.md)
+
+| Need                                                                  | Service         | Reason                                     |
+| --------------------------------------------------------------------- | --------------- | ------------------------------------------ |
+| Objects over HTTP, any size up to 50 TB, unlimited total              | Amazon S3       | Object storage, no file system semantics   |
+| Boot or database volume for one EC2 instance                          | Amazon EBS      | Block storage in one Availability Zone     |
+| Shared POSIX file system for many instances, containers, or functions | Amazon EFS      | NFS file storage across Availability Zones |
+| Items under 400 KB with key lookups                                   | Amazon DynamoDB | Low-latency key-value access               |
+
+Storage and file options are covered in [EBS and EFS](../theory/storage/ebs-efs.md).
+
+### [Amazon EBS and Amazon EFS](../theory/storage/ebs-efs.md)
+
+| Aspect             | Amazon EBS                                                    | Amazon EFS           | Amazon S3            |
+| ------------------ | ------------------------------------------------------------- | -------------------- | -------------------- |
+| Storage type       | Block                                                         | File (NFS)           | Object               |
+| Scope              | One Availability Zone (a Multi-AZ volume adds a standby zone) | Region (or One Zone) | Region               |
+| Concurrent clients | One instance (16 with Multi-Attach)                           | Thousands            | Unlimited, over HTTP |
+| Capacity           | Provisioned size                                              | Elastic              | Unlimited            |
+
+## Database
+
+### [Amazon DynamoDB](../theory/database/dynamodb.md)
+
+| Need                                                             | Choose                            | Not                                                                                                                                                         |
+| ---------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Microsecond reads of DynamoDB items with the same API            | DAX                               | ElastiCache with your own cache code. Since November 2026 ElastiCache Serverless for Valkey also has a DynamoDB caching feature, with sub-millisecond reads |
+| Cache for a relational database, sessions, leaderboards, pub/sub | ElastiCache                       | DAX, which only fronts DynamoDB                                                                                                                             |
+| Joins, ad hoc SQL, complex relational transactions               | RDS or Aurora                     | DynamoDB                                                                                                                                                    |
+| Key-value access at any scale with no servers                    | DynamoDB                          | RDS                                                                                                                                                         |
+| Item change log for Lambda, 24 hour retention, two consumers     | DynamoDB Streams                  | Kinesis Data Streams                                                                                                                                        |
+| Many consumers, up to 365 day retention, Firehose delivery       | Kinesis Data Streams for DynamoDB | DynamoDB Streams                                                                                                                                            |
+| Objects larger than 400 KB                                       | S3 with a pointer in DynamoDB     | A DynamoDB item                                                                                                                                             |
+
+### [Amazon ElastiCache](../theory/database/elasticache.md)
+
+| Need                                                     | Choose            | Reason                                                                                                                                 |
+| -------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Cache in front of DynamoDB with no code change           | DAX               | Same API as DynamoDB. Since November 2026 ElastiCache Serverless for Valkey also offers DynamoDB caching through an integration client |
+| Cache for relational queries, sessions, computed results | ElastiCache       | General-purpose, application-managed                                                                                                   |
+| Cache HTTP responses close to users                      | CloudFront        | Edge locations                                                                                                                         |
+| Cache REST API responses per stage                       | API Gateway cache | No application code                                                                                                                    |
+| Durable key-value store                                  | DynamoDB          | Data survives without replicas or backups                                                                                              |
+| Durable, Redis-compatible primary database               | Amazon MemoryDB   | Not on the exam's in-scope service list. ElastiCache for Valkey 9.0 and later also offers durability                                   |
+
+### [Amazon RDS and Amazon Aurora](../theory/database/rds-aurora.md)
+
+| Need                                                                      | Choose             | Reason                                            |
+| ------------------------------------------------------------------------- | ------------------ | ------------------------------------------------- |
+| Standard engine, full control over engine version and edition             | Amazon RDS         | Six engines, including Oracle and SQL Server      |
+| MySQL or PostgreSQL compatibility with faster failover and shared storage | Amazon Aurora      | Up to 15 low-lag replicas, six-way storage copies |
+| Scale to zero or scale by the second                                      | Aurora serverless  | ACU-based capacity                                |
+| Key-value or document access at any scale                                 | Amazon DynamoDB    | No connections, no servers                        |
+| Cache query results in memory                                             | Amazon ElastiCache | Microsecond reads, not durable by default         |
+
+## Application integration
+
+### [Amazon Kinesis and Amazon Data Firehose](../theory/integration/kinesis.md)
+
+| Aspect                 | Kinesis Data Streams                             | Amazon Data Firehose                       | SQS                               | SNS                            |
+| ---------------------- | ------------------------------------------------ | ------------------------------------------ | --------------------------------- | ------------------------------ |
+| Model                  | Stream, consumers read and re-read               | Managed delivery to a destination          | Queue, consumer polls and deletes | Pub/sub, push to subscribers   |
+| Latency                | Real time, about 70 to 200 ms                    | Near real time, buffered                   | Milliseconds                      | Milliseconds                   |
+| Persistence            | 24 hours to 365 days                             | None (buffer only)                         | Up to 14 days, until deleted      | None                           |
+| Replay                 | Yes                                              | No                                         | No                                | No                             |
+| Ordering               | Per shard (partition key)                        | Not guaranteed                             | FIFO queues only                  | FIFO topics only               |
+| Consumers per record   | Many                                             | One destination                            | One                               | Many subscribers               |
+| Scaling                | Shards or on-demand                              | Automatic                                  | Automatic                         | Automatic                      |
+| Consumer code          | SDK, KCL, Lambda, Flink                          | None                                       | SDK or Lambda                     | Subscriber endpoints           |
+| Typical use            | Clickstream, telemetry, ordered event processing | Load into S3, Redshift, OpenSearch, Splunk | Decouple work, buffer jobs        | Fan-out and notifications      |
+| Record or message size | Up to 10 MiB                                     | 1,000 KiB                                  | 1 MiB                             | 256 KiB default, 1 MiB maximum |
+
+See [SQS](../theory/integration/sqs.md) and [SNS](../theory/integration/sns.md).
+
+### [Amazon SQS](../theory/integration/sqs.md)
+
+| Need                  | SQS                               | SNS                          | EventBridge       | Kinesis Data Streams |
+| --------------------- | --------------------------------- | ---------------------------- | ----------------- | -------------------- |
+| Model                 | Queue, pull                       | Pub/sub, push                | Event bus, push   | Stream, pull or push |
+| Consumers per message | One                               | Many subscribers             | Many targets      | Many consumers       |
+| Persistence           | Up to 14 days                     | None                         | Optional archive  | 24 hours to 365 days |
+| Replay                | No                                | No (FIFO topic archive only) | Yes, from archive | Yes                  |
+| Ordering              | FIFO queues                       | FIFO topics                  | No (Classic bus)  | Per shard            |
+| Filtering             | In the consumer or Lambda mapping | Subscription filter policy   | Event patterns    | In the consumer      |
+
+See [SNS](../theory/integration/sns.md), [EventBridge](../theory/integration/eventbridge.md), [Kinesis](../theory/integration/kinesis.md), and [architecture patterns](../theory/concepts/architecture-patterns.md).
+
+### [Amazon EventBridge](../theory/integration/eventbridge.md)
+
+| Aspect                 | EventBridge                                     | SNS                                               |
+| ---------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| Sources                | AWS services, custom apps, SaaS partners        | Publishers that call `Publish`, some AWS services |
+| Filtering              | Patterns on any event field, rich operators     | Filter policy on attributes or body               |
+| Targets                | 5 per rule, many AWS services, API destinations | Millions of subscribers, fewer protocols          |
+| Payload shaping        | Input transformer                               | Raw delivery only                                 |
+| Schedules              | Yes (Scheduler)                                 | No                                                |
+| Archive and replay     | Yes                                             | FIFO topics only                                  |
+| Person-facing delivery | No                                              | SMS, email, mobile push                           |
+| Ordering               | Not guaranteed on the Classic bus               | FIFO topics                                       |
+| Throughput and latency | Lower default limits, higher latency            | Very high throughput, low latency                 |
+
+Choose EventBridge for routing by content, AWS service events, SaaS events, and schedules. Choose [SNS](../theory/integration/sns.md) for simple high-throughput fan-out and for notifications to people.
+
+### [Amazon SNS](../theory/integration/sns.md)
+
+| Aspect                 | SNS                                  | SQS                        | EventBridge                          |
+| ---------------------- | ------------------------------------ | -------------------------- | ------------------------------------ |
+| Model                  | Push to many subscribers             | Pull by one consumer group | Push to targets by rule              |
+| Filtering              | Filter policy on attributes or body  | None in the service        | Event patterns on the whole event    |
+| Subscribers or targets | Millions per standard topic          | Not applicable             | 5 targets per rule                   |
+| Persistence            | None                                 | Up to 14 days              | Optional archive and replay          |
+| Person-facing delivery | SMS, email, mobile push              | No                         | No                                   |
+| Latency and throughput | Lowest latency, very high throughput | High throughput            | Higher latency, lower default limits |
+
+### [AWS Step Functions](../theory/integration/step-functions.md)
+
+| Need                                     | Step Functions                | SQS and Lambda                      | EventBridge                           |
+| ---------------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------- |
+| Coordination style                       | Orchestration, central state  | Queue-based decoupling              | Choreography, routing by event        |
+| Tracks the state of a multi-step process | Yes                           | No, the application must            | No                                    |
+| Retries and error branches               | Declarative per state         | Redrive and DLQ                     | Retry policy and DLQ per target       |
+| Long waits                               | Up to 1 year                  | Up to 14 days retention             | Not applicable                        |
+| Coupling                                 | The workflow knows every step | Producer does not know the consumer | Publisher does not know the consumers |
+
+See [architecture patterns](../theory/concepts/architecture-patterns.md) for orchestration vs choreography.
+
+## Analytics
+
+### [Amazon Athena](../theory/analytics/athena.md)
+
+| Need           | Athena                              | CloudWatch Logs Insights                         | OpenSearch Service                                     |
+| -------------- | ----------------------------------- | ------------------------------------------------ | ------------------------------------------------------ |
+| Data location  | Files in S3                         | CloudWatch log groups                            | Indexed documents in a domain                          |
+| Query language | SQL                                 | Logs Insights QL, OpenSearch PPL, OpenSearch SQL | Query DSL, SQL, PPL                                    |
+| Infrastructure | Serverless                          | Serverless                                       | Domain nodes or serverless collections                 |
+| Strength       | Ad hoc SQL on large historical data | Fast investigation of recent logs                | Full-text search, dashboards, near real-time analytics |
+| Cost driver    | Data scanned per query              | Data scanned per query                           | Running capacity and storage                           |
+
+See [OpenSearch](../theory/analytics/opensearch.md).
+
+### [Amazon OpenSearch Service](../theory/analytics/opensearch.md)
+
+| Need           | OpenSearch Service                       | DynamoDB                                | Athena                    |
+| -------------- | ---------------------------------------- | --------------------------------------- | ------------------------- |
+| Access pattern | Full-text search and aggregations        | Key-value lookups and key-range queries | Ad hoc SQL on files in S3 |
+| Latency        | Milliseconds                             | Single-digit milliseconds               | Seconds                   |
+| Capacity       | Domain nodes, or serverless collections  | On-demand or provisioned                | Serverless                |
+| Role           | Secondary index for search and analytics | Source of truth                         | Analysis of stored data   |
+
+## Networking and content delivery
+
+### [Amazon API Gateway](../theory/networking/api-gateway.md)
+
+| Need                                                              | API Gateway                        | Alternative                                                                                                                                     |
+| ----------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP entry point for Lambda with throttling, API keys, validation | Yes                                | Lambda function URLs give a plain HTTPS endpoint with IAM or no auth and none of these features                                                 |
+| Path-based routing to containers and instances, long requests     | Limited by the integration timeout | An [Application Load Balancer](../theory/networking/elb-auto-scaling.md) has no 29 s limit, no usage plans, and a 1 MB limit for Lambda targets |
+| GraphQL with subscriptions                                        | No                                 | AWS AppSync                                                                                                                                     |
+| Global caching of static and dynamic content                      | Stage cache only                   | [CloudFront](../theory/networking/cloudfront.md)                                                                                                |
+
+### [Amazon CloudFront](../theory/networking/cloudfront.md)
+
+| Item         | CloudFront signed URL                            | CloudFront signed cookies                   | S3 presigned URL                        |
+| ------------ | ------------------------------------------------ | ------------------------------------------- | --------------------------------------- |
+| Signed with  | Private key of a key in a trusted key group      | Private key of a key in a trusted key group | IAM credentials of the creator (SigV4)  |
+| Scope        | One file, or a path pattern with a custom policy | Many files                                  | One object and one operation            |
+| Request path | Edge location, cached                            | Edge location, cached                       | Directly to S3, not cached              |
+| Restrictions | Expiry, optional start time and IP range         | Expiry, optional start time and IP range    | Expiry (up to 7 days with SigV4)        |
+| URL changes  | Yes                                              | No                                          | Yes                                     |
+| Typical use  | Paid download through the CDN                    | Streaming or a members area                 | Direct upload or download of one object |
+
+### [Amazon VPC and AWS PrivateLink](../theory/networking/vpc-privatelink.md)
+
+| Item              | VPC peering                      | AWS PrivateLink                                       |
+| ----------------- | -------------------------------- | ----------------------------------------------------- |
+| Connects          | Two whole VPCs                   | One service or endpoint                               |
+| Direction         | Both sides can start connections | Consumer to provider only                             |
+| Overlapping CIDRs | Not allowed                      | Allowed                                               |
+| Access control    | Route tables and security groups | Endpoint policy, security groups, provider acceptance |
+| Cost              | Data transfer only               | Hourly per endpoint plus per GB                       |
+
+### [Elastic Load Balancing and EC2 Auto Scaling](../theory/networking/elb-auto-scaling.md)
+
+| Item                                               | ALB with Lambda target                                                          | API Gateway with Lambda              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ |
+| Payload limit                                      | 1 MB                                                                            | 10 MB                                |
+| Timeout                                            | Lambda function timeout. The ALB waits until the function responds or times out | 29 s integration timeout by default  |
+| Request validation, usage plans, API keys, caching | No                                                                              | Yes (REST API)                       |
+| Authentication                                     | Cognito, OIDC, JWT validation                                                   | IAM, Cognito, Lambda authorizer, JWT |
+| Pricing basis                                      | Per hour plus capacity units                                                    | Per request                          |
+
+See [API Gateway](../theory/networking/api-gateway.md) for the API side.
+
+### [Amazon Route 53](../theory/networking/route-53.md)
+
+| Need                                           | Route 53                        | Alternative                                                                      |
+| ---------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| Spread requests across instances in one Region | No, DNS only                    | Elastic Load Balancing                                                           |
+| Exact traffic percentages during a deployment  | Approximate, depends on caching | ALB weighted target groups, CodeDeploy, API Gateway canary, Lambda alias weights |
+| Cache content near users                       | No                              | CloudFront                                                                       |
+
+## Security, identity, and compliance
+
+### [Amazon Cognito](../theory/security/cognito.md)
+
+| Need                                                      | Use                                                                                          | Why not the other                                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Application user directory and JWTs                       | Cognito user pool                                                                            | IAM users are for AWS operators, limited to 5,000 per account                               |
+| AWS credentials for application users                     | Cognito identity pool                                                                        | Calling `AssumeRoleWithWebIdentity` yourself means handling each IdP and the token exchange |
+| Workforce single sign-on to AWS accounts                  | IAM Identity Center                                                                          | Cognito is for customer identities                                                          |
+| Custom token formats or third-party tokens at API Gateway | Lambda authorizer (custom logic or non-JWT tokens), JWT authorizer (third-party OIDC tokens) | The Cognito authorizer validates only user pool tokens                                      |
+| Request-level authorization with SigV4                    | IAM authorization                                                                            | Cognito authorizers check JWTs, not signatures                                              |
+
+### [AWS Identity and Access Management (IAM)](../theory/security/iam.md)
+
+| Need                                            | Use                   | Not                      |
+| ----------------------------------------------- | --------------------- | ------------------------ |
+| Permissions for an AWS workload                 | IAM role              | IAM user access keys     |
+| Sign-up and sign-in for application users       | Cognito user pool     | IAM users                |
+| Temporary AWS credentials for application users | Cognito identity pool | Shared IAM user keys     |
+| Workforce access to many accounts               | IAM Identity Center   | One IAM user per account |
+| Limit what a role creator can grant             | Permissions boundary  | SCP                      |
+| Limit a whole account or OU                     | SCP                   | Permissions boundary     |
+| Limit one session below the role's permissions  | Session policy        | New role                 |
+
+### [AWS Key Management Service (KMS) and encryption](../theory/security/kms.md)
+
+| Need                                                  | Use                              | Not                          |
+| ----------------------------------------------------- | -------------------------------- | ---------------------------- |
+| Managed keys integrated with AWS services             | AWS KMS                          | CloudHSM                     |
+| Dedicated single-tenant HSM under your control        | AWS CloudHSM                     | KMS standard key store       |
+| Store and rotate a database password                  | Secrets Manager (which uses KMS) | KMS alone                    |
+| TLS certificates for encryption in transit            | ACM                              | KMS                          |
+| Client-side envelope encryption library               | AWS Encryption SDK               | Calling `Encrypt` per record |
+| Lowest effort S3 encryption                           | SSE-S3                           | SSE-KMS                      |
+| S3 encryption with audit trail and key policy control | SSE-KMS                          | SSE-S3                       |
+
+### [AWS Secrets Manager and Systems Manager Parameter Store](../theory/security/secrets-manager-parameter-store.md)
+
+| Aspect                       | Secrets Manager          | Parameter Store                        |
+| ---------------------------- | ------------------------ | -------------------------------------- |
+| Main purpose                 | Credentials and keys     | Configuration and simple secrets       |
+| Automatic rotation           | Yes, Lambda or managed   | No                                     |
+| Encryption                   | Always (KMS)             | Optional (`SecureString`)              |
+| Maximum size                 | 64 KB                    | 4 KB standard, 8 KB advanced           |
+| Cost                         | Per secret and per call  | Standard free, advanced per parameter  |
+| Cross-account access         | Resource policy          | AWS RAM, advanced tier only            |
+| Multi-Region replication     | Yes                      | No                                     |
+| Hierarchies and path queries | Names only               | Yes, `GetParametersByPath`             |
+| Random password generation   | Yes                      | No                                     |
+| Versions                     | Staging labels           | Numbered versions and labels, 100 kept |
+| CloudFormation reference     | `resolve:secretsmanager` | `resolve:ssm`, `resolve:ssm-secure`    |
+
+Related choices: [AWS AppConfig](../theory/developer-tools/appconfig.md) for feature flags and validated configuration rollouts, Lambda environment variables for non-secret settings, and [AWS KMS](../theory/security/kms.md) directly only when you manage ciphertext yourself.
+
+### [AWS Security Token Service (STS)](../theory/security/sts.md)
+
+| Action                      | Needs AWS credentials to call | Identity source  | Typical use                  |
+| --------------------------- | ----------------------------- | ---------------- | ---------------------------- |
+| `AssumeRole`                | Yes                           | IAM user or role | Cross-account, service roles |
+| `AssumeRoleWithWebIdentity` | No                            | OIDC token       | Mobile, web, EKS, CI systems |
+| `AssumeRoleWithSAML`        | No                            | SAML assertion   | Corporate federation         |
+| `GetSessionToken`           | Yes (IAM user)                | Same IAM user    | MFA for API and CLI calls    |
+| `GetFederationToken`        | Yes (IAM user)                | Custom broker    | Legacy custom federation     |
+
+### [AWS Certificate Manager and AWS Private CA](../theory/security/acm-private-ca.md)
+
+| Need                                                             | Use                     |
+| ---------------------------------------------------------------- | ----------------------- |
+| Public TLS certificate on AWS endpoints                          | ACM public certificate  |
+| Certificates for internal names or client authentication         | AWS Private CA          |
+| Encryption keys for data at rest                                 | AWS KMS                 |
+| Store a third-party certificate's private key for an application | Secrets Manager         |
+| Certificates in a Region without ACM                             | IAM server certificates |
+
+### [AWS WAF and sensitive data protection](../theory/security/waf.md)
+
+| Need                                                   | Use                              |
+| ------------------------------------------------------ | -------------------------------- |
+| Filter HTTP requests by content, rate, IP, or country  | AWS WAF                          |
+| Allow or deny by IP and port at the instance or subnet | Security groups, network ACLs    |
+| Per-client API quotas and throttling with API keys     | API Gateway usage plans          |
+| DDoS protection at the network layer                   | AWS Shield (out of scope)        |
+| Authenticate callers                                   | Cognito, IAM, Lambda authorizers |
+
+## Developer tools and management
+
+### [AWS CloudFormation](../theory/developer-tools/cloudformation.md)
+
+| Topic                | Option A                                                  | Option B                                                          |
+| -------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
+| Sharing values       | Nested stack outputs: one lifecycle, parent passes values | Cross-stack exports: separate lifecycles, same account and Region |
+| Protecting resources | Stack policy: blocks updates to resources                 | Termination protection: blocks stack deletion                     |
+| Keeping data         | `DeletionPolicy`: on delete or removal                    | `UpdateReplacePolicy`: on replacement during update               |
+| Waiting              | `CreationPolicy`: signals for EC2 and Auto Scaling        | `DependsOn`: creation order only                                  |
+| Runtime values       | `Parameters`: user input                                  | `Mappings`: fixed lookup                                          |
+| Secrets              | Dynamic reference: resolved at deploy time, not stored    | `NoEcho` parameter: masked but passed by the caller               |
+| Authoring            | CloudFormation: declarative JSON or YAML                  | SAM: serverless shorthand. CDK: programming language              |
+
+### [AWS CodeDeploy](../theory/developer-tools/codedeploy.md)
+
+| Service                                                       | Deploys what                                  | How it differs                                                                        |
+| ------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| CodeDeploy                                                    | Revisions to EC2, on-premises, Lambda, ECS    | You own the infrastructure. CodeDeploy only deploys                                   |
+| [Elastic Beanstalk](../theory/compute/elastic-beanstalk.md)   | Application versions to a managed environment | Provisions and manages the infrastructure, with its own deployment policies           |
+| [CloudFormation](../theory/developer-tools/cloudformation.md) | Infrastructure as stacks                      | Declarative resource changes, rollback of the stack                                   |
+| Amazon ECS deployments                                        | Service revisions                             | ECS has its own rolling, blue/green, linear, and canary strategies without CodeDeploy |
+| [CodeBuild](../theory/developer-tools/codebuild.md)           | Nothing. It builds and tests                  | Uses `buildspec.yml`                                                                  |
+
+### [AWS Serverless Application Model (AWS SAM)](../theory/developer-tools/sam.md)
+
+| Topic                 | SAM                                                   | CloudFormation                                 | CDK                                          |
+| --------------------- | ----------------------------------------------------- | ---------------------------------------------- | -------------------------------------------- |
+| Authoring             | YAML or JSON with serverless shorthand                | YAML or JSON, every resource spelled out       | TypeScript, Python, Java, C#, Go, JavaScript |
+| Scope                 | Serverless first, any CloudFormation resource allowed | Any resource                                   | Any resource                                 |
+| Local testing         | `sam local` built in                                  | None built in                                  | Through the SAM CLI on synthesized templates |
+| Deploy command        | `sam deploy`                                          | `aws cloudformation deploy`                    | `cdk deploy`                                 |
+| Gradual Lambda deploy | `DeploymentPreference`                                | Manual CodeDeploy resources and `UpdatePolicy` | `LambdaDeploymentGroup` construct            |
+
+| Command                  | Runs where   | Use                                       |
+| ------------------------ | ------------ | ----------------------------------------- |
+| `sam local invoke`       | Local Docker | One invocation with one event             |
+| `sam local start-api`    | Local Docker | HTTP requests against the API             |
+| `sam local start-lambda` | Local Docker | SDK calls in integration tests            |
+| `sam remote invoke`      | AWS          | Test the deployed function                |
+| `sam sync`               | AWS          | Push local changes to a development stack |
+
+### [AWS AppConfig](../theory/developer-tools/appconfig.md)
+
+| Aspect                    | AppConfig                            | Parameter Store                 | Lambda environment variables                |
+| ------------------------- | ------------------------------------ | ------------------------------- | ------------------------------------------- |
+| Change takes effect       | After a deployment, at the next poll | At the next `GetParameter` call | After a function update                     |
+| Gradual rollout           | Yes                                  | No                              | No                                          |
+| Validation before release | JSON Schema, Lambda                  | Allowed pattern only            | None                                        |
+| Automatic rollback        | Yes, on CloudWatch alarms            | No                              | No                                          |
+| Feature flags             | Built in                             | Manual convention               | Manual convention                           |
+| Secrets                   | Not intended                         | `SecureString`                  | Encrypted at rest, visible in configuration |
+| Size                      | 2,048 KB default in the hosted store | 4 KB standard, 8 KB advanced    | 4 KB total                                  |
+
+### [AWS CLI and SDKs](../theory/developer-tools/cli-sdk.md)
+
+| Need                                     | Use                                  | Not                         |
+| ---------------------------------------- | ------------------------------------ | --------------------------- |
+| Fewer items per API call                 | `--page-size`                        | `--max-items`               |
+| Fewer items in the output                | `--max-items` and `--starting-token` | `--page-size`               |
+| Server returns less data                 | `--filters` or API filter parameters | `--query`                   |
+| Wait for a resource state                | Waiter                               | Fixed `sleep`               |
+| Throttled single resource at high volume | `adaptive` retry mode                | Raising `max_attempts` only |
+
+### [AWS Cloud Development Kit (AWS CDK)](../theory/developer-tools/cdk.md)
+
+| Aspect                      | CloudFormation                            | SAM                            | CDK                                     |
+| --------------------------- | ----------------------------------------- | ------------------------------ | --------------------------------------- |
+| Format                      | YAML or JSON                              | YAML or JSON plus `Transform`  | Programming language                    |
+| Abstraction                 | None, every resource explicit             | Serverless shorthand resources | L1, L2, L3 constructs                   |
+| Logic                       | Conditions, mappings, intrinsic functions | Same as CloudFormation         | Full language: loops, classes, packages |
+| Deploy tool                 | `aws cloudformation deploy`               | `sam deploy`                   | `cdk deploy`                            |
+| Local run of Lambda         | No                                        | `sam local`                    | Through `sam local` on `cdk.out`        |
+| Template tests              | Linting (`cfn-lint`), change sets         | `sam validate --lint`          | `assertions` module, snapshot tests     |
+| Prerequisite in the account | None                                      | Artifact bucket                | Bootstrap stack                         |
+| Result                      | Stack                                     | Stack                          | Stack                                   |
+
+### [AWS CodeBuild](../theory/developer-tools/codebuild.md)
+
+| Service                                                   | Role                                            | Config file                |
+| --------------------------------------------------------- | ----------------------------------------------- | -------------------------- |
+| CodeBuild                                                 | Builds, tests, packages                         | `buildspec.yml`            |
+| [CodeDeploy](../theory/developer-tools/codedeploy.md)     | Deploys a revision to EC2, Lambda, or ECS       | `appspec.yml`              |
+| [CodePipeline](../theory/developer-tools/codepipeline.md) | Orchestrates source, build, test, deploy stages | Pipeline definition (JSON) |
+
+### [AWS CodePipeline](../theory/developer-tools/codepipeline.md)
+
+| Service                                                   | Role                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| CodePipeline                                              | Orchestrates the release workflow and passes artifacts        |
+| [CodeBuild](../theory/developer-tools/codebuild.md)       | Runs build and test commands                                  |
+| [CodeDeploy](../theory/developer-tools/codedeploy.md)     | Deploys revisions and shifts traffic                          |
+| [Step Functions](../theory/integration/step-functions.md) | General workflow orchestration, not release specific          |
+| [Amplify](../theory/developer-tools/amplify.md) Hosting   | Built-in CI/CD for web front ends, one branch per environment |
+
+### [AWS Amplify](../theory/developer-tools/amplify.md)
+
+| Need                                  | Amplify Hosting              | S3 plus CloudFront                    | Elastic Beanstalk                      |
+| ------------------------------------- | ---------------------------- | ------------------------------------- | -------------------------------------- |
+| Static or SSR web frontend with CI/CD | Built in, Git push to deploy | Hosting only, build your own pipeline | Not the target                         |
+| Environment per Git branch            | Built in                     | Manual                                | Manual, one environment per deployment |
+| Long-running server application       | No                           | No                                    | Yes                                    |
+
+### [AWS CodeArtifact and AWS CodeCommit](../theory/developer-tools/codeartifact-codecommit.md)
+
+- **CodeArtifact vs [Amazon ECR](../theory/containers/ecr.md).** CodeArtifact stores language packages (npm, PyPI, Maven, NuGet, Cargo, Ruby, Swift, generic). ECR stores container images.
+- **CodeArtifact vs [Amazon S3](../theory/storage/s3.md).** S3 stores build artifacts and revisions as plain objects, with no package manager protocol.
+
+## Observability
+
+### [Amazon CloudWatch](../theory/observability/cloudwatch.md)
+
+| Need                                                  | Use                           | Not                |
+| ----------------------------------------------------- | ----------------------------- | ------------------ |
+| Emit a metric from code, synchronous                  | `PutMetricData`               | Metric filter      |
+| Emit a metric from Lambda, asynchronous, with context | Embedded metric format        | `PutMetricData`    |
+| Derive a metric from existing logs                    | Metric filter                 | EMF                |
+| Numbers over time and thresholds                      | CloudWatch metrics and alarms | X-Ray              |
+| Text search and aggregation over events               | CloudWatch Logs Insights      | CloudTrail         |
+| Request path and latency per service                  | X-Ray traces                  | CloudWatch metrics |
+| Who made an API call, and when                        | CloudTrail                    | CloudWatch Logs    |
+| React to a state change or schedule                   | EventBridge                   | CloudWatch alarm   |
+
+### [AWS X-Ray](../theory/observability/x-ray.md)
+
+| Question                     | X-Ray                                             | CloudWatch Logs         | CloudTrail               |
+| ---------------------------- | ------------------------------------------------- | ----------------------- | ------------------------ |
+| Data type                    | Traces                                            | Log events              | API activity events      |
+| Answers                      | Where is the latency or error in the request path | What did the code print | Who called which API     |
+| Needs code or config changes | Yes, instrumentation or active tracing            | Usually no              | No                       |
+| Sampling                     | Yes                                               | No                      | No                       |
+| Retention                    | 30 days                                           | Configurable            | 90 days in event history |
+
+| Collector        | Receives                                                  | Status                         |
+| ---------------- | --------------------------------------------------------- | ------------------------------ |
+| X-Ray daemon     | X-Ray SDK segments over UDP 2000                          | Maintenance mode               |
+| CloudWatch agent | X-Ray SDK and OpenTelemetry traces, plus metrics and logs | Supported, replaces the daemon |
+| ADOT Collector   | OpenTelemetry traces and metrics                          | Supported                      |
+
+### [AWS CloudTrail](../theory/observability/cloudtrail.md)
+
+| Service                                             | Records                                            | Typical question                                 | Default retention                     |
+| --------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ | ------------------------------------- |
+| CloudTrail                                          | API calls and the identity behind them             | Who did what, when, from where                   | 90 days in event history              |
+| [CloudWatch](../theory/observability/cloudwatch.md) | Metrics, logs, alarms                              | Is it healthy, what did the application log      | Metrics 15 months, logs never expire  |
+| [X-Ray](../theory/observability/x-ray.md)           | Request traces across services                     | Where is the latency or error in this request    | 30 days                               |
+| AWS Config                                          | Resource configuration history and rule compliance | What did the resource look like, is it compliant | 7 years, configurable down to 30 days |
+
+## Machine learning and AI
+
+### [AI security (task 2.3)](../theory/ai/ai-security.md)
+
+| Control                          | Protects against                                        | Deterministic        | Where it runs            |
+| -------------------------------- | ------------------------------------------------------- | -------------------- | ------------------------ |
+| IAM policy or SCP                | Unauthorized API use                                    | Yes                  | AWS authorization        |
+| VPC endpoint and endpoint policy | Internet exposure, unapproved principals                | Yes                  | Network                  |
+| Bedrock Guardrails               | Harmful content, PII, off-topic answers, prompt attacks | No, model-based      | Around model inference   |
+| Policy in AgentCore              | Unauthorized tool calls                                 | Yes                  | AgentCore gateway        |
+| Human approval                   | High-impact actions                                     | Yes, by a person     | Application flow         |
+| CloudWatch Logs data protection  | Sensitive data visible in logs                          | Pattern and ML based | Log ingestion and egress |
+
+| Need                    | Sensitive information filter (Guardrails) | CloudWatch Logs data protection    |
+| ----------------------- | ----------------------------------------- | ---------------------------------- |
+| Acts on                 | Prompts and model responses               | Log events                         |
+| When                    | At inference time                         | At log ingestion                   |
+| Effect                  | Block or mask in the response             | Mask at read, unless `logs:Unmask` |
+| Covers application logs | No                                        | Yes                                |
+
+### [AI-assisted development](../theory/ai/ai-assisted-development.md)
+
+| Need                                             | Use                                      | Not                                                      |
+| ------------------------------------------------ | ---------------------------------------- | -------------------------------------------------------- |
+| Write, refactor, and test code with an agent     | Kiro                                     | AWS assistant                                            |
+| Ask about AWS resources and costs in the console | AWS assistant                            | Kiro                                                     |
+| Root cause from telemetry                        | CloudWatch investigations, AWS Ops Agent | Kiro alone, which has no production telemetry by default |
+| Risk review of a code change before release      | AWS Ops Agent Code Change Risk Analysis  | CloudWatch investigations, which works after the fact    |
+| Security design review and penetration testing   | AWS Security Agent                       | Bedrock Guardrails, which filters model content          |
+| Upgrade Java or port .NET at scale               | AWS Transform                            | Amazon Q Developer `/transform`, ending 2027-04-30       |
+| Call a model from application code               | Amazon Bedrock                           | Any of the tools above                                   |
+
+| Control     | AI role                                | Human or deterministic role                      |
+| ----------- | -------------------------------------- | ------------------------------------------------ |
+| Code change | Generates and reviews                  | Developer approves the diff and the pull request |
+| Tests       | Generates and explains failures        | Test suite decides pass or fail                  |
+| Deployment  | Assesses risk, validates after release | Manual approval, alarms, automatic rollback      |
+| Incident    | Proposes root cause and mitigation     | Engineer confirms and applies the fix            |
+
+### [Amazon Bedrock](../theory/ai/bedrock.md)
+
+| Need                           | Use                                             | Not                                 |
+| ------------------------------ | ----------------------------------------------- | ----------------------------------- |
+| Call a model from code         | Amazon Bedrock `Converse`                       | Amazon SageMaker AI (out of scope)  |
+| Host and run agent code        | Amazon Bedrock AgentCore                        | Bedrock Agents Classic for new work |
+| AI coding assistant            | Kiro                                            | Amazon Bedrock                      |
+| Business user assistant and BI | Amazon Quick                                    | Amazon Bedrock                      |
+| Speech or image analysis API   | Amazon Polly, Amazon Rekognition (out of scope) | Amazon Bedrock                      |
+
+### [Amazon Bedrock AgentCore](../theory/ai/bedrock-agentcore.md)
+
+| Topic            | Amazon Bedrock AgentCore                              | Amazon Bedrock Agents Classic                              | Lambda                                          |
+| ---------------- | ----------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------- |
+| Status           | Current                                               | Maintenance mode, closed to new customers since 2026-07-30 | Current                                         |
+| Agent loop       | Yours (Runtime) or managed (harness)                  | Managed                                                    | Yours                                           |
+| Model            | Any, in or outside Bedrock                            | Bedrock models                                             | Any                                             |
+| Isolation        | microVM per session                                   | Managed                                                    | Execution environment reused across invocations |
+| Maximum run time | 8 hours per session on microVMs, 14 days on Instances | Managed                                                    | 30 minutes per invocation                       |
+| Tools            | Gateway targets, MCP                                  | Action groups                                              | Your code                                       |
+| Invoke API       | `InvokeAgentRuntime`                                  | `InvokeAgent`                                              | `Invoke`                                        |
+
+| Control             | Decides                                           | Type          |
+| ------------------- | ------------------------------------------------- | ------------- |
+| IAM execution role  | Which AWS resources the agent can reach           | Deterministic |
+| Policy in AgentCore | Which tools, with which arguments, for which user | Deterministic |
+| Bedrock Guardrails  | Whether text content is acceptable                | Probabilistic |
+
+### [Kiro and Amazon Q Developer](../theory/ai/kiro-amazon-q-developer.md)
+
+| Tool                             | Purpose                                                         | Status                                                                           |
+| -------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Kiro                             | Agentic development: specs, steering, hooks, MCP, IDE, CLI, web | Current, in scope for DVA-C03                                                    |
+| Amazon Q Developer (IDE plugins) | Completions, chat, agentic coding, reviews, tests               | End of support 2027-04-30, in scope for DVA-C02 only                             |
+| AWS assistant                    | Chat in the AWS console about resources, costs, and errors      | Current, formerly Amazon Q Developer in the console                              |
+| AWS Transform                    | Large-scale code and infrastructure modernization               | Current, takes over Q Developer transformations                                  |
+| Amazon Bedrock                   | API to call foundation models from your application             | Current, not a coding assistant                                                  |
+| Amazon Q Business                | Enterprise assistant over company data                          | Separate product, not a developer tool. Closed to new customers since 2026-06-30 |
+
+| Kiro mechanism  | Is it enforced                          | Use for                           |
+| --------------- | --------------------------------------- | --------------------------------- |
+| Steering        | No, it is context for the model         | Conventions and project knowledge |
+| Hook            | Yes, it runs every time the event fires | Automation and gates              |
+| Permission rule | Yes                                     | Allow, ask, or deny capabilities  |
+| Spec            | Process, with approval gates            | Planned features and bug fixes    |
+
+### [Amazon Quick (AWS Quick)](../theory/ai/amazon-quick.md)
+
+| Service                              | Audience          | Purpose                                                                          | DVA-C03 scope |
+| ------------------------------------ | ----------------- | -------------------------------------------------------------------------------- | ------------- |
+| Amazon Quick (AWS Quick)             | Business users    | AI workspace: chat agents, research, automation, apps                            | In scope      |
+| Amazon Quick Sight (AWS Quick Sight) | BI authors        | Dashboards and analytics inside Quick                                            | Out of scope  |
+| Amazon Bedrock                       | Developers        | API access to foundation models                                                  | In scope      |
+| Amazon Bedrock AgentCore             | Developers        | Run and govern custom agents                                                     | In scope      |
+| Kiro                                 | Developers        | AI-assisted software development                                                 | In scope      |
+| Amazon Q Business                    | Business users    | Enterprise assistant over company data. Closed to new customers since 2026-06-30 | Not listed    |
+| AWS assistant                        | AWS console users | Questions about AWS resources and costs                                          | Not listed    |

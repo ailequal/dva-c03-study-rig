@@ -5,3 +5,919 @@
 Every table of facts and numbers from the theory files, grouped by category. Use it to recall exact values.
 
 This file is generated. Edit the theory file, then run `just content-build`.
+
+## Concepts
+
+### [Architecture patterns for application development](../theory/concepts/architecture-patterns.md)
+
+| Item                                  | Value                                                   | Notes                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| SDK default retry mode                | `standard`, 3 total attempts                            | `AWS_MAX_ATTEMPTS` changes it                                                                                   |
+| Lambda asynchronous retries           | 2 retries                                               | 1 minute, then 2 minutes apart                                                                                  |
+| Lambda asynchronous maximum event age | 6 hours default                                         | For throttles and system errors                                                                                 |
+| EventBridge target retries            | 24 hours, 185 attempts default                          | Configurable per target                                                                                         |
+| SNS retries to SQS and Lambda         | 100,015 attempts over 23 days                           |                                                                                                                 |
+| Step Functions `Retry` defaults       | `IntervalSeconds` 1, `MaxAttempts` 3, `BackoffRate` 2.0 |                                                                                                                 |
+| SQS and SNS FIFO deduplication window | 5 minutes                                               |                                                                                                                 |
+| API Gateway integration timeout       | 29 seconds default                                      | REST API. Regional and private APIs can raise it with a quota request. Longer work needs an asynchronous design |
+
+### [Caching strategies](../theory/concepts/caching-strategies.md)
+
+| Item                                | Value            | Notes                                                       |
+| ----------------------------------- | ---------------- | ----------------------------------------------------------- |
+| API Gateway cache TTL default       | 300 seconds      | Per stage, overridable per method                           |
+| API Gateway cache TTL maximum       | 3,600 seconds    | TTL 0 disables caching                                      |
+| API Gateway cache size              | 0.5 GB to 237 GB | Eight fixed sizes, billed hourly                            |
+| API Gateway maximum cached response | 1,048,576 bytes  | Measured after compression. Larger responses are not cached |
+| CloudFront default TTL              | 24 hours         | When no cache policy or origin header sets one              |
+| CloudFront free invalidation paths  | 1,000 per month  | A wildcard path counts as one path                          |
+| DAX item cache and query cache TTL  | 5 minutes        | Default, set per cluster                                    |
+| ElastiCache default eviction policy | `volatile-lru`   | Valkey and Redis OSS                                        |
+
+### [Deployment strategies](../theory/concepts/deployment-strategies.md)
+
+| Item                                     | Value                                             | Notes                                                                                 |
+| ---------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Lambda alias versions with weights       | 2                                                 | Both must be published versions                                                       |
+| Route 53 record weight                   | 0 to 255                                          | 0 stops traffic to that record, unless every record with a higher weight is unhealthy |
+| CloudFormation rollback triggers         | 5 alarms                                          | Monitoring time 0 to 180 minutes                                                      |
+| CodeDeploy Lambda traffic shift duration | 48 hours                                          | Between first and last shift                                                          |
+| ECS linear step percent                  | 3 to 100                                          | Step bake time 0 to 1,440 minutes                                                     |
+| ECS rolling defaults (replica service)   | `minimumHealthyPercent` 100, `maximumPercent` 200 | Rolling batch size derives from these                                                 |
+
+## Compute
+
+### [AWS Elastic Beanstalk](../theory/compute/elastic-beanstalk.md)
+
+| Item                       | Value                | Notes                                        |
+| -------------------------- | -------------------- | -------------------------------------------- |
+| Application versions       | 1,000 per Region     | Across all applications. Adjustable          |
+| Applications               | 75 per Region        | Adjustable                                   |
+| Environments               | 200 per Region       | Across all applications. Adjustable          |
+| Configuration templates    | 2,000 per Region     | Adjustable                                   |
+| Source bundle size         | 500 MB               | Single `.zip` or `.war`, no parent folder    |
+| Environment properties     | 4,096 bytes combined | Stored as `key=value` strings                |
+| Lifecycle policy deletions | 100 versions per run | Runs when a new version is created           |
+| Worker `MaxRetries`        | Up to 100            | Default 10. Then the message goes to the DLQ |
+
+### [AWS Lambda](../theory/compute/lambda.md)
+
+| Item                         | Value                                          | Notes                                                                                               |
+| ---------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Timeout                      | 1,800 seconds (30 minutes)                     | Default 3 seconds. Was 900 seconds in older material                                                |
+| Memory                       | 128 MB to 10,240 MB                            | 1 MB increments. 1,769 MB equals one vCPU                                                           |
+| Ephemeral storage (`/tmp`)   | 512 MB to 10,240 MB                            | Default 512 MB. Up to 32,768 MB for a function that uses `AcceleratorConfig`                        |
+| Environment variables        | 4 KB total                                     | Hard limit                                                                                          |
+| Layers per function          | 5                                              | Hard limit                                                                                          |
+| .zip package                 | 50 MB zipped (direct upload), 250 MB unzipped  | Unzipped limit includes layers                                                                      |
+| Container image              | 10 GB                                          | Uncompressed, all layers                                                                            |
+| Synchronous payload          | 6 MB request, 6 MB response                    | Hard limit                                                                                          |
+| Streamed response            | 200 MB                                         | 2 MBps after the first 6 MB                                                                         |
+| Asynchronous payload         | 1 MB                                           | Was 256 KB in older material                                                                        |
+| Account concurrency          | 1,000 per Region                               | Adjustable                                                                                          |
+| Concurrency scaling rate     | 1,000 environments per 10 seconds per function | Hard limit                                                                                          |
+| Unreserved concurrency floor | 100                                            | Cannot be reserved                                                                                  |
+| Synchronous request rate     | 10 times the concurrency                       | Per function                                                                                        |
+| Asynchronous retries         | 2                                              | Configurable 0 to 2                                                                                 |
+| Asynchronous event age       | 6 hours                                        | Configurable 60 to 21,600 seconds                                                                   |
+| ESM batch payload            | 6 MB                                           | Hard limit                                                                                          |
+| ESM batching window          | 0 to 300 seconds                               | Default 0 for SQS, Kinesis, DynamoDB                                                                |
+| ESM filters                  | 5 per mapping                                  | Adjustable to 10                                                                                    |
+| SQS ESM scaling              | 5 batches, plus 300 per minute, up to 1,250    | Standard queues, default mode                                                                       |
+| Init phase                   | 10 seconds                                     | Not for provisioned concurrency, SnapStart, or Lambda Managed Instances                             |
+| Resource-based policy        | 20 KB                                          | Hard limit                                                                                          |
+| Code storage per Region      | 300 GB                                         | .zip functions and layers, all versions. Not adjustable: use self-managed S3 code storage beyond it |
+| Recursive loop detection     | About 16 invocations in one chain              | SQS, SNS, S3, EventBridge custom buses                                                              |
+| Console test events          | 10 per function                                | Private events                                                                                      |
+
+### [Amazon EC2 for developers](../theory/compute/ec2.md)
+
+| Item                          | Value                                            | Notes                                                     |
+| ----------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| IMDS IPv4 address             | `169.254.169.254`                                | Link-local, reachable only from the instance              |
+| IMDS IPv6 address             | `fd00:ec2::254`                                  | Nitro instances in IPv6 subnets. Off by default           |
+| IMDSv2 token TTL              | 1 second to 21,600 seconds                       | Maximum 6 hours                                           |
+| IMDSv2 PUT response hop limit | 1 default, 2 for AMIs with `ImdsSupport: v2.0`   | Range 1 to 64                                             |
+| User data size                | 16 KB                                            | Before base64 encoding                                    |
+| Roles per instance profile    | 1                                                | Hard limit                                                |
+| Role credential refresh       | New credentials at least 5 minutes before expiry | Automatic                                                 |
+| Spot interruption notice      | 2 minutes                                        | Metadata key `spot/instance-action` and EventBridge event |
+| On-Demand billing granularity | 1 second                                         | 60-second minimum                                         |
+
+## Containers
+
+### [Amazon ECS and AWS Fargate](../theory/containers/ecs-fargate.md)
+
+| Item                                      | Value                                              | Notes                                     |
+| ----------------------------------------- | -------------------------------------------------- | ----------------------------------------- |
+| Containers per task definition            | 10                                                 | Hard limit                                |
+| Task definition size                      | 64 KiB                                             | Hard limit                                |
+| Tasks per service                         | 5,000                                              | Hard limit                                |
+| Services per cluster                      | 5,000                                              | Hard limit                                |
+| Tasks per `RunTask` call                  | 10                                                 | Hard limit                                |
+| Target groups per service                 | 5                                                  | Hard limit                                |
+| Security groups per `awsvpcConfiguration` | 5                                                  | Hard limit                                |
+| Fargate ephemeral storage                 | 20 GiB default, 200 GiB maximum                    | Platform version 1.4.0 or later           |
+| `stopTimeout`                             | 30 seconds default, 120 seconds maximum on Fargate | Then `SIGKILL`                            |
+| Container health check                    | Interval 30 seconds, timeout 5 seconds, retries 3  | Defaults. Interval range 5 to 300 seconds |
+| Rolling update defaults                   | `minimumHealthyPercent` 100, `maximumPercent` 200  | Replica services                          |
+| Fargate Spot interruption warning         | 2 minutes                                          | `SIGTERM` plus EventBridge event          |
+| ECS Exec idle timeout                     | 20 minutes                                         | Fixed                                     |
+| Dynamic host port range                   | 32768 to 61000                                     | ECS-optimized AMI, `bridge` mode          |
+
+### [Amazon ECR](../theory/containers/ecr.md)
+
+| Item                         | Value             | Notes                                    |
+| ---------------------------- | ----------------- | ---------------------------------------- |
+| Authorization token validity | 12 hours          | Regional token                           |
+| Repositories per Region      | 100,000           | Adjustable                               |
+| Images per repository        | 100,000           | Adjustable. Was 10,000 in older material |
+| Tags per image               | 1,000             | Hard limit                               |
+| Maximum layer size           | 52,000 MiB        | Hard limit                               |
+| Rules per lifecycle policy   | 50                | Hard limit                               |
+| Lifecycle action delay       | Within 24 hours   | After the criteria are met               |
+| Basic scans per image        | 1 per 24 hours    | Includes scan on push                    |
+| Pull through cache rules     | 50 per registry   | Hard limit                               |
+| Pull through cache refresh   | Once per 24 hours | Per image tag                            |
+| Replication rules            | 25 per registry   | 25 unique destinations                   |
+
+### [Amazon EKS](../theory/containers/eks.md)
+
+| Item                                | Value                                                    | Notes                                            |
+| ----------------------------------- | -------------------------------------------------------- | ------------------------------------------------ |
+| Kubernetes version standard support | 14 months                                                | Then 12 months of extended support at extra cost |
+| Rolling update defaults             | `maxSurge` 25%, `maxUnavailable` 25%                     | Kubernetes defaults                              |
+| Probe defaults                      | Period 10 seconds, timeout 1 second, failure threshold 3 | Kubernetes defaults                              |
+| EKS Pod Identity associations       | 5,000 per cluster                                        | Hard limit                                       |
+| EKS Auto Mode node lifetime         | 21 days maximum                                          | Can be reduced                                   |
+| Control plane log types             | 5                                                        | Disabled by default                              |
+
+### [Docker basics](../theory/containers/docker-basics.md)
+
+| Item                        | Value      | Notes                          |
+| --------------------------- | ---------- | ------------------------------ |
+| Lambda container image size | 10 GB      | Uncompressed, all layers       |
+| ECR tags per image          | 1,000      | Hard limit                     |
+| ECR maximum layer size      | 52,000 MiB | Hard limit                     |
+| ECS default `stopTimeout`   | 30 seconds | Maximum 120 seconds on Fargate |
+
+## Storage
+
+### [Amazon S3 and S3 Glacier](../theory/storage/s3.md)
+
+| Item                                 | Value                                    | Notes                                                                |
+| ------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------- |
+| Maximum object size                  | 50 TB (48.8 TiB)                         | Was 5 TB in older material                                           |
+| Maximum single `PutObject`           | 5 GB                                     | Larger objects need multipart upload                                 |
+| Multipart part size                  | 5 MiB to 5 GiB                           | No minimum for the last part                                         |
+| Multipart parts per upload           | 10,000                                   | Hard limit                                                           |
+| Console upload size                  | 160 GB                                   | Use the CLI or SDK above that                                        |
+| Object key length                    | 1,024 bytes                              | UTF-8 encoded                                                        |
+| Tags per object                      | 10                                       | Key 128 characters, value 256 characters                             |
+| Buckets per account                  | 10,000                                   | Default, adjustable                                                  |
+| Bucket name length                   | 3 to 63 characters                       | Lowercase letters, numbers, periods, hyphens                         |
+| Bucket policy size                   | 20 KB                                    | Hard limit                                                           |
+| Lifecycle rules per bucket           | 1,000                                    | Not adjustable                                                       |
+| CORS rules per bucket                | 100                                      | Hard limit                                                           |
+| Access points per account per Region | 10,000                                   | Adjustable                                                           |
+| Request rate per partitioned prefix  | 3,500 writes and 11,000 reads per second | "At least", scales up automatically. Older material says 5,500 reads |
+| Presigned URL maximum lifetime       | 7 days                                   | SigV4 with IAM user credentials                                      |
+| S3 RTC replication target            | 15 minutes                               | Designed for 99.99% of objects. The SLA threshold is 99.9%           |
+| Transfer Acceleration activation     | Up to 20 minutes                         | After enabling on the bucket                                         |
+
+### [Amazon EBS and Amazon EFS](../theory/storage/ebs-efs.md)
+
+| Item                   | Value                             | Notes                                                |
+| ---------------------- | --------------------------------- | ---------------------------------------------------- |
+| `gp3` baseline         | 3,000 IOPS and 125 MiB/s          | Included at any size                                 |
+| `gp3` maximum          | 80,000 IOPS, 2,000 MiB/s, 64 TiB  | Older material says 16,000 IOPS, 1,000 MiB/s, 16 TiB |
+| Multi-Attach instances | 16                                | `io1`, `io2`, and `io2a`, same Availability Zone     |
+| EFS lifecycle defaults | 30 days to IA, 90 days to Archive | Based on last access                                 |
+| Lambda `/tmp` size     | 512 MB to 10,240 MB               | Ephemeral, per execution environment                 |
+
+## Database
+
+### [Amazon DynamoDB](../theory/database/dynamodb.md)
+
+| Item                                     | Value                                             | Notes                               |
+| ---------------------------------------- | ------------------------------------------------- | ----------------------------------- |
+| Item size                                | 400 KB                                            | Includes attribute names            |
+| Partition key value length               | 2,048 bytes                                       | Minimum 1 byte                      |
+| Sort key value length                    | 1,024 bytes                                       | Minimum 1 byte                      |
+| `Query` or `Scan` response               | 1 MB per call                                     | Before filter expression            |
+| `BatchGetItem`                           | 100 items, 16 MB                                  | Check `UnprocessedKeys`             |
+| `BatchWriteItem`                         | 25 requests, 16 MB                                | Check `UnprocessedItems`            |
+| `TransactWriteItems`, `TransactGetItems` | 100 items, 4 MB                                   | Double capacity cost                |
+| Transaction idempotency token            | 10 minutes                                        | `ClientRequestToken`                |
+| LSIs per table                           | 5                                                 | Not adjustable, table creation only |
+| GSIs per table                           | 20                                                | Adjustable                          |
+| LSI item collection size                 | 10 GB                                             | Per partition key value             |
+| Partition throughput                     | 3,000 read units and 1,000 write units per second | Hard limit per partition            |
+| Burst capacity                           | 300 seconds                                       | Unused provisioned capacity         |
+| Default table throughput quota           | 40,000 read and 40,000 write units                | Both modes, adjustable              |
+| Default account quota (provisioned)      | 80,000 RCU and 80,000 WCU                         | Per Region, adjustable              |
+| New on-demand table                      | 4,000 writes and 12,000 reads per second          | Then double the previous peak       |
+| Provisioned to on-demand switches        | 4 per 24 hours                                    | On-demand to provisioned any time   |
+| Stream record retention                  | 24 hours                                          | Fixed                               |
+| PITR recovery period                     | 1 to 35 days                                      | Configurable                        |
+| TTL deletion delay                       | Within a few days                                 | Not guaranteed                      |
+| DAX default cache TTL                    | 5 minutes                                         | Item cache and query cache          |
+| DAX cluster size                         | 1 primary plus up to 10 read replicas             | Per cluster                         |
+| Expression length                        | 4 KB                                              | 300 operators or functions          |
+| Nested attribute depth                   | 32 levels                                         | Hard limit                          |
+| Tables per account per Region            | 2,500                                             | Initial quota                       |
+
+### [Amazon ElastiCache](../theory/database/elasticache.md)
+
+| Item                                     | Value          | Notes                                  |
+| ---------------------------------------- | -------------- | -------------------------------------- |
+| Read replicas per shard                  | 5              | Valkey and Redis OSS                   |
+| Shards per cluster                       | 500            | Cluster mode enabled                   |
+| Nodes per cluster (cluster mode enabled) | 90             | Default quota, adjustable              |
+| Nodes per Memcached cluster              | 60             | Default quota                          |
+| Hash slots                               | 16,384         | Cluster mode enabled                   |
+| IAM authentication token lifetime        | 15 minutes     | New token needed to authenticate again |
+| IAM authenticated connection lifetime    | 12 hours       | Extend with `AUTH` or `HELLO`          |
+| Serverless caches per Region             | 40             | Default quota                          |
+| Default `maxmemory-policy`               | `volatile-lru` | Valkey and Redis OSS                   |
+| Default ports                            | 6379 and 11211 | Valkey or Redis OSS, and Memcached     |
+
+### [Amazon RDS and Amazon Aurora](../theory/database/rds-aurora.md)
+
+| Item                                     | Value         | Notes                                                                   |
+| ---------------------------------------- | ------------- | ----------------------------------------------------------------------- |
+| IAM authentication token lifetime        | 15 minutes    | Existing connections continue                                           |
+| Read replicas per RDS primary            | 15            | Quota, adjustable for RDS                                               |
+| Aurora Replicas per cluster              | 15            | Hard limit                                                              |
+| Automated backup retention (RDS)         | 0 to 35 days  | 0 disables backups                                                      |
+| Automated backup retention (Aurora)      | 1 to 35 days  | Cannot be disabled                                                      |
+| Aurora backtrack window                  | 72 hours      | Aurora MySQL only                                                       |
+| Aurora cluster volume                    | 256 TiB       | Recent engine versions                                                  |
+| Aurora serverless capacity               | 0 to 384 ACUs | 384 needs platform version 4 and a recent engine version, 256 otherwise |
+| Aurora Global Database secondary Regions | 10            | Older material says 5                                                   |
+| Managed master password rotation         | Every 7 days  | Default, adjustable schedule                                            |
+| Data API response size                   | 1 MiB         | Larger responses are terminated                                         |
+| Secrets per RDS Proxy                    | 200           | Limits distinct database users                                          |
+| RDS Proxies per Region                   | 20            | Adjustable                                                              |
+
+## Application integration
+
+### [Amazon Kinesis and Amazon Data Firehose](../theory/integration/kinesis.md)
+
+| Item                            | Value                                            | Notes                                                                                   |
+| ------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Shard write capacity            | 1 MB per second or 1,000 records per second      | Per shard                                                                               |
+| Shard read capacity, shared     | 2 MB per second, 5 `GetRecords` calls per second | Per shard, across all standard consumers                                                |
+| Enhanced fan-out read capacity  | 2 MB per second per shard per consumer           |                                                                                         |
+| Record payload                  | 1 MiB default, up to 10 MiB                      | Raise the limit per stream with `UpdateMaxRecordSize`. Large records use burst capacity |
+| Partition key length            | 256 characters                                   |                                                                                         |
+| `PutRecords`                    | 500 records, 10 MiB per request                  |                                                                                         |
+| `GetRecords`                    | 10,000 records, 10 MB per call                   |                                                                                         |
+| Retention                       | 24 hours default                                 | Up to 8,760 hours (365 days)                                                            |
+| Registered consumers per stream | 20                                               | 50 with On-demand Advantage, in supported Regions                                       |
+| On-demand default capacity      | 4 MB per second write, 8 MB per second read      | Scales up automatically                                                                 |
+| Capacity mode switches          | 2 per 24 hours                                   | Per stream                                                                              |
+| Lambda `BatchSize`              | 100 default, 10,000 maximum                      |                                                                                         |
+| Lambda `ParallelizationFactor`  | 1 to 10                                          |                                                                                         |
+| Firehose record size            | 1,000 KiB                                        | Before base64 encoding                                                                  |
+| Firehose `PutRecordBatch`       | 500 records or 4 MiB                             | Whichever is smaller                                                                    |
+| Firehose S3 buffer              | 1 to 128 MB, 0 to 900 seconds                    | Defaults 5 MB and 300 seconds                                                           |
+| Firehose Lambda transformation  | 6 MB payload, 5 minutes invocation               | 3 retries by default                                                                    |
+| Firehose Direct PUT retention   | 24 hours                                         | While the destination is unavailable                                                    |
+
+### [Amazon SQS](../theory/integration/sqs.md)
+
+| Item                                  | Value                           | Notes                                                                                |
+| ------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------ |
+| Message size                          | 1 byte to 1 MiB                 | Was 256 KiB until 2025                                                               |
+| Extended Client payload               | Up to 2 GB                      | Stored in S3                                                                         |
+| Retention                             | 4 days default                  | 60 seconds to 14 days                                                                |
+| Visibility timeout                    | 30 seconds default              | 0 seconds to 12 hours                                                                |
+| Delay (queue or message)              | 0 seconds default               | Maximum 15 minutes                                                                   |
+| Long polling wait                     | Maximum 20 seconds              | `WaitTimeSeconds`                                                                    |
+| Messages per receive or batch         | 10                              | Batch payload maximum 1 MiB total                                                    |
+| Message attributes                    | 100 per message                 | Was 10 in older material                                                             |
+| In-flight messages, standard          | About 120,000                   | Short polling returns `OverLimit` when reached                                       |
+| In-flight messages, FIFO              | 120,000                         | Adjustable by AWS Support                                                            |
+| FIFO throughput, default              | 300 calls per second per action | 3,000 messages per second with batches of 10                                         |
+| FIFO throughput, high throughput mode | Up to 70,000 calls per second   | us-east-1, us-west-2, eu-west-1. Lower in other Regions, 2,400 minimum               |
+| Deduplication interval                | 5 minutes                       | FIFO                                                                                 |
+| `maxReceiveCount`                     | 1 to 1,000                      |                                                                                      |
+| DLQ redrive velocity                  | Maximum 500 messages per second | Task runs up to 36 hours                                                             |
+| Queue name                            | 80 characters                   | Includes the `.fifo` suffix                                                          |
+| KMS data key reuse period             | 5 minutes default               | 60 seconds to 24 hours                                                               |
+| Lambda batch size                     | 10 default                      | Up to 10,000 for standard queues. FIFO: 10, or 10,000 in provisioned mode            |
+| Lambda batch window                   | 0 to 300 seconds                | Required (at least 1 second) when batch size is over 10. FIFO: provisioned mode only |
+
+### [Amazon EventBridge](../theory/integration/eventbridge.md)
+
+| Item                             | Value                     | Notes                          |
+| -------------------------------- | ------------------------- | ------------------------------ |
+| `PutEvents` entries per request  | 10                        |                                |
+| `PutEvents` total request size   | 1 MB                      | Was 256 KB in older material   |
+| Targets per rule                 | 5                         | Hard limit                     |
+| Rules per event bus              | 300                       | Adjustable, 100 in two Regions |
+| Event pattern size               | 2,048 characters          | Adjustable                     |
+| Default retry                    | 24 hours, 185 attempts    | Configurable per target        |
+| API destination response timeout | 5 seconds                 |                                |
+| API destination invocation rate  | 300 per second            | Adjustable                     |
+| Archive retention                | Indefinite by default     | Configurable in days           |
+| Concurrent replays               | 10 per account per Region |                                |
+| Scheduled rule minimum rate      | 1 minute                  |                                |
+| Schedules in Scheduler           | 10,000,000 per Region     | Adjustable                     |
+
+### [Amazon SNS](../theory/integration/sns.md)
+
+| Item                                         | Value                                   | Notes                                                       |
+| -------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| Message size                                 | 256 KiB default                         | Up to 1 MiB with the topic attribute `MaximumMessageSize`   |
+| Topic with `MaximumMessageSize` over 256 KiB | 100 subscriptions maximum               | Only SQS, Lambda, and Firehose subscribers                  |
+| Extended Client payload                      | Up to 2 GB                              | Stored in S3                                                |
+| Topics per account                           | 100,000 standard, 1,000 FIFO            | Adjustable                                                  |
+| Subscriptions per topic                      | 12,500,000 standard, 100 FIFO           | Adjustable                                                  |
+| Filter policies                              | 200 per topic, 10,000 per account       | Adjustable                                                  |
+| Filter policy complexity                     | 5 keys, 150 value combinations, 256 KB  |                                                             |
+| Filter policy propagation                    | Up to 15 minutes                        | Eventual consistency                                        |
+| `PublishBatch`                               | 10 messages                             |                                                             |
+| FIFO throughput                              | 300 messages per second per group       | 3,000 per topic by default with `FifoThroughputScope=Topic` |
+| FIFO deduplication interval                  | 5 minutes                               |                                                             |
+| Attributes with raw delivery to SQS          | 100                                     | SQS attribute limit                                         |
+| Email delivery rate                          | 10 messages per second per subscription | Hard limit                                                  |
+
+### [AWS Step Functions](../theory/integration/step-functions.md)
+
+| Item                                        | Value                                                   | Notes                                                |
+| ------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------- |
+| Maximum execution time, Standard            | 1 year                                                  | Then fails with `States.Timeout`                     |
+| Maximum execution time, Express             | 5 minutes                                               |                                                      |
+| Execution history size, Standard            | 25,000 events                                           | Execution fails when reached                         |
+| History retention, Standard                 | 90 days after the execution closes                      |                                                      |
+| Input or output size per state or execution | 256 KiB                                                 | Error `States.DataLimitExceeded`                     |
+| State machine definition size               | 1 MB                                                    | Hard limit                                           |
+| Inline Map concurrency                      | 40                                                      |                                                      |
+| Distributed Map concurrency                 | 10,000 child executions                                 |                                                      |
+| Redrive period                              | 14 days                                                 | Standard only                                        |
+| `Retry` defaults                            | `IntervalSeconds` 1, `MaxAttempts` 3, `BackoffRate` 2.0 |                                                      |
+| `GetActivityTask` long poll                 | 60 seconds                                              | Set the client socket timeout to at least 65 seconds |
+
+## Analytics
+
+### [Amazon Athena](../theory/analytics/athena.md)
+
+| Item                | Value                  | Notes                                                                                                        |
+| ------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Query string length | 262,144 bytes          | Not adjustable                                                                                               |
+| DML query timeout   | 30 minutes default     | Adjustable up to 240 minutes                                                                                 |
+| Pricing unit        | Per TB of data scanned | 10 MB minimum per query. Failed queries and DDL are not billed. Canceled queries are billed for data scanned |
+
+### [Amazon OpenSearch Service](../theory/analytics/opensearch.md)
+
+| Item                           | Value              | Notes                                                                            |
+| ------------------------------ | ------------------ | -------------------------------------------------------------------------------- |
+| Legacy Elasticsearch support   | Up to version 7.10 | Last open source version                                                         |
+| Zero-ETL pipeline interruption | 24 hours           | A longer outage can lose stream updates, which is the DynamoDB Streams retention |
+
+## Networking and content delivery
+
+### [Amazon API Gateway](../theory/networking/api-gateway.md)
+
+| Item                                                     | Value                         | Notes                                                                                          |
+| -------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| Account throttle per Region                              | 10,000 requests per second    | Adjustable. Shared by all REST, HTTP, and WebSocket APIs. Some newer Regions default to 2,500. |
+| Account burst                                            | 5,000 requests                | Set by AWS. Not adjustable by the customer.                                                    |
+| Integration timeout, REST Regional and private           | 50 ms to 29 s                 | Can be raised above 29 s through Service Quotas, possibly with a lower account throttle.       |
+| Integration timeout, REST edge-optimized                 | 50 ms to 29 s                 | Hard limit                                                                                     |
+| Integration timeout, HTTP API                            | 30 s                          | Hard limit                                                                                     |
+| Integration timeout, WebSocket API                       | 29 s                          | Hard limit                                                                                     |
+| Payload size, REST and HTTP                              | 10 MB                         | Hard limit. Larger requests return `413`.                                                      |
+| WebSocket message and frame size                         | 128 KB and 32 KB              | Hard limits                                                                                    |
+| WebSocket connection duration                            | 2 hours                       | Hard limit                                                                                     |
+| WebSocket idle timeout                                   | 10 minutes                    | Hard limit                                                                                     |
+| Cache TTL                                                | 300 s default, 0 to 3600 s    | 0 disables caching                                                                             |
+| Maximum cached response size                             | 1,048,576 bytes               | Hard limit                                                                                     |
+| Cache capacity                                           | 0.5 GB to 237 GB              | Billed per hour, not in the Free Tier                                                          |
+| Lambda authorizer result TTL                             | 300 s default, 3600 s maximum | 0 disables caching                                                                             |
+| Stages per API                                           | 10                            | Adjustable                                                                                     |
+| Stage variables per stage                                | 100                           | Hard limit                                                                                     |
+| Resources per REST API, routes per HTTP or WebSocket API | 300                           | Adjustable                                                                                     |
+| Response stream duration                                 | 15 minutes                    | REST API proxy integrations in `STREAM` mode                                                   |
+
+### [Amazon CloudFront](../theory/networking/cloudfront.md)
+
+| Item                                         | Value                                | Notes                                                                              |
+| -------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| Default TTL without a cache policy           | 24 hours                             | Overridden by origin headers within minimum and maximum TTL                        |
+| Free invalidation paths                      | 1,000 per month                      | Per account. A wildcard path counts as one.                                        |
+| ACM certificate Region                       | `us-east-1`                          | Required for viewer certificates                                                   |
+| Origin response timeout                      | 30 seconds default, 1 to 120 seconds | Higher on request                                                                  |
+| Cache behaviors per distribution             | 75                                   | Adjustable                                                                         |
+| Origins per distribution                     | 100                                  | Adjustable                                                                         |
+| Fields per request in field-level encryption | 10                                   | Hard limit                                                                         |
+| CloudFront Functions size and memory         | 10 KB and 2 MB                       | Hard limits                                                                        |
+| Lambda@Edge timeout                          | 30 seconds                           | All four triggers. The General Reference still lists 5 seconds for viewer triggers |
+| Lambda@Edge generated response size          | 40 KB viewer, 1 MB origin            | Hard limits                                                                        |
+
+### [Amazon VPC and AWS PrivateLink](../theory/networking/vpc-privatelink.md)
+
+| Item                                  | Value                           | Notes                   |
+| ------------------------------------- | ------------------------------- | ----------------------- |
+| VPCs per Region                       | 5                               | Adjustable              |
+| Subnets per VPC                       | 200                             | Adjustable              |
+| Subnet size (IPv4)                    | `/16` to `/28`                  | Hard limit              |
+| Reserved addresses per subnet         | 5                               | First four and the last |
+| Internet gateways per VPC             | 1                               | Hard limit              |
+| Rules per security group              | 60 inbound and 60 outbound      | Adjustable              |
+| Security groups per network interface | 5                               | Adjustable up to 16     |
+| Rules per network ACL                 | 20 per direction                | Adjustable up to 40     |
+| NAT gateways per Availability Zone    | 5                               | Adjustable              |
+| Gateway endpoints per Region          | 20                              | Adjustable              |
+| Interface endpoints per VPC           | 50                              | Adjustable              |
+| Endpoint policy size                  | 20,480 characters               | Hard limit              |
+| Flow log aggregation interval         | 10 minutes default, or 1 minute | Per flow log            |
+
+### [Elastic Load Balancing and EC2 Auto Scaling](../theory/networking/elb-auto-scaling.md)
+
+| Item                                        | Value                            | Notes                                          |
+| ------------------------------------------- | -------------------------------- | ---------------------------------------------- |
+| Deregistration delay                        | 300 s default, 0 to 3600 s       | Per target group                               |
+| ALB idle timeout                            | 60 s default                     | Configurable                                   |
+| NLB TCP idle timeout                        | 350 s default, 60 to 6000 s      | Fixed at 350 s for TLS listeners               |
+| ALB health check interval                   | 30 s default, 5 to 300 s         | Timeout 5 s default, 2 to 120 s                |
+| ALB health check thresholds                 | Healthy 5, unhealthy 2           | Each 2 to 10                                   |
+| Sticky session duration                     | 1 second to 7 days               | Duration-based cookie                          |
+| ALB Lambda target payload                   | 1 MB request body, 1 MB response | Hard limit                                     |
+| Rules per ALB                               | 100                              | Adjustable, default rules excluded             |
+| Certificates per ALB                        | 25                               | Adjustable, default certificate excluded       |
+| ALB authentication session timeout          | 7 days default                   | As low as 1 second                             |
+| Default cooldown                            | 300 s                            | Simple scaling                                 |
+| Health check grace period                   | 300 s console, 0 s CLI and SDK   | Per ASG                                        |
+| Lifecycle hook timeout                      | 1 hour default                   | Global maximum 48 hours                        |
+| Instance refresh minimum healthy percentage | 90                               | Default without an instance maintenance policy |
+| Lifecycle hooks per ASG                     | 50                               | Hard limit                                     |
+| Scaling policies per ASG                    | 50                               | Hard limit                                     |
+
+### [Amazon Route 53](../theory/networking/route-53.md)
+
+| Item                               | Value                    | Notes                                |
+| ---------------------------------- | ------------------------ | ------------------------------------ |
+| Weight range                       | 0 to 255                 | Per weighted record                  |
+| Multivalue answer records returned | Up to 8                  | Healthy records only                 |
+| Health check interval              | 30 s standard, 10 s fast | Fast costs extra                     |
+| Failure threshold                  | 3 default                | Consecutive checks                   |
+| Recommended TTL with health checks | 60 s or less             | So clients react to failover quickly |
+| Hosted zones per account           | 500                      | Adjustable                           |
+| Records per hosted zone            | 10,000                   | Adjustable, extra charge above       |
+
+## Security, identity, and compliance
+
+### [Amazon Cognito](../theory/security/cognito.md)
+
+| Item                                      | Value                  | Notes                          |
+| ----------------------------------------- | ---------------------- | ------------------------------ |
+| ID token and access token validity        | 5 minutes to 1 day     | Default 1 hour, per app client |
+| Refresh token validity                    | 60 minutes to 10 years | Default 30 days                |
+| Lambda trigger timeout                    | 5 seconds              | Fixed                          |
+| Identity pool credentials (enhanced flow) | 1 hour                 |                                |
+| User pools per Region                     | 1,000                  | Adjustable to 10,000           |
+| App clients per user pool                 | 1,000                  | Adjustable to 10,000           |
+| Identity providers per user pool          | 300                    | Adjustable to 1,000            |
+| Resource servers per user pool            | 100                    | Adjustable to 300              |
+| Custom attributes per user pool           | 50                     | Fixed. Prefix `custom:`        |
+| Groups per user pool                      | 10,000                 | Fixed                          |
+| Sign-up confirmation code validity        | 24 hours               | Fixed                          |
+| Identity pools per account                | 1,000                  | Adjustable                     |
+| Role mapping rules per identity pool      | 25                     | Fixed                          |
+| ALB authentication session timeout        | 7 days default         | Configurable down to 1 second  |
+
+### [AWS Identity and Access Management (IAM)](../theory/security/iam.md)
+
+| Item                          | Value                                                 | Notes                                      |
+| ----------------------------- | ----------------------------------------------------- | ------------------------------------------ |
+| Access keys per user          | 2                                                     | Fixed                                      |
+| IAM users per account         | 5,000                                                 | Fixed                                      |
+| Groups per user               | 10                                                    | Fixed                                      |
+| Groups per account            | 300                                                   | Adjustable to 500                          |
+| Roles per account             | 1,000                                                 | Adjustable to 10,000                       |
+| Managed policies per user     | 10                                                    | Adjustable to 20                           |
+| Managed policies per role     | 20                                                    | Adjustable to 25                           |
+| Managed policies per group    | 10                                                    | Fixed                                      |
+| Managed policy size           | 6,144 characters                                      | White space not counted                    |
+| Inline policy total size      | 2,048 (user), 5,120 (group), 10,240 (role) characters | Sum of all inline policies on the identity |
+| Role trust policy size        | 2,048 characters                                      | Adjustable to 8,192                        |
+| Versions per managed policy   | 5                                                     | Fixed                                      |
+| MFA devices per user          | 8                                                     | Fixed                                      |
+| Tags per user or role         | 50                                                    | Fixed                                      |
+| Role maximum session duration | 1 to 12 hours                                         | Default 1 hour                             |
+| Roles per instance profile    | 1                                                     | Fixed                                      |
+| Credential report refresh     | Once every 4 hours                                    | Fixed                                      |
+
+### [AWS Key Management Service (KMS) and encryption](../theory/security/kms.md)
+
+| Item                                                      | Value                                | Notes                                                                                           |
+| --------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `Encrypt` plaintext, symmetric key                        | 4,096 bytes                          | Hard limit                                                                                      |
+| `Encrypt` plaintext, `RSA_2048` with `RSAES_OAEP_SHA_256` | 190 bytes                            | 318 for `RSA_3072`, 446 for `RSA_4096`                                                          |
+| `GenerateDataKey` size                                    | 1 to 1,024 bytes                     | `AES_256` and `AES_128` through `KeySpec`                                                       |
+| Symmetric cryptographic operations quota                  | 10,000 requests per second           | 20,000 in some Regions, 100,000 in `us-east-1`, `us-west-2`, `eu-west-1`. Shared and adjustable |
+| RSA cryptographic operations quota                        | 1,000 requests per second            | Shared and adjustable                                                                           |
+| Automatic rotation period                                 | 90 to 2,560 days                     | Default 365                                                                                     |
+| On-demand rotations per key                               | 25                                   | Not adjustable                                                                                  |
+| AWS managed key rotation                                  | Every year                           | Was every 3 years before May 2022                                                               |
+| Key deletion waiting period                               | 7 to 30 days                         | Default 30                                                                                      |
+| Key policy size                                           | 32 KB                                | 32,768 bytes. `PutKeyPolicy` returns `LimitExceededException` above it                          |
+| Customer managed keys per Region                          | 100,000                              | Adjustable                                                                                      |
+| Aliases per key                                           | 50                                   | Adjustable                                                                                      |
+| Grants per key                                            | 50,000                               | Adjustable                                                                                      |
+| Customer managed key price                                | $1 per month                         | Each of the first two rotations adds $1 per month                                               |
+| Request price                                             | $0.03 per 10,000 requests            | 20,000 free requests per month                                                                  |
+| S3 Bucket Keys saving                                     | Up to 99 percent of KMS request cost | New objects only. Not supported for DSSE-KMS                                                    |
+| SQS data key reuse period                                 | 1 minute to 24 hours                 | Default 5 minutes                                                                               |
+
+### [AWS Secrets Manager and Systems Manager Parameter Store](../theory/security/secrets-manager-parameter-store.md)
+
+| Item                                   | Value                                              | Notes                           |
+| -------------------------------------- | -------------------------------------------------- | ------------------------------- |
+| Secret value size                      | 65,536 bytes                                       | Fixed                           |
+| Secrets per Region                     | 500,000                                            | Fixed                           |
+| Versions per secret                    | 100                                                | Unlabeled versions are pruned   |
+| Staging labels per secret              | 20                                                 | Fixed                           |
+| Secret resource policy size            | 20,480 characters                                  | Fixed                           |
+| Shortest rotation interval             | 4 hours                                            | Longest is 999 days             |
+| Secret deletion recovery window        | 7 to 30 days                                       | Default 30                      |
+| `BatchGetSecretValue`                  | 20 secrets per call                                | 100 calls per second            |
+| `GetSecretValue` rate                  | 10,000 per second                                  | Per Region                      |
+| Secrets Manager price                  | $0.40 per secret per month, $0.05 per 10,000 calls | Replicas count as secrets       |
+| Parameter value size                   | 4 KB standard, 8 KB advanced                       | Larger values: Secrets Manager  |
+| Parameters per Region                  | 10,000 standard, 100,000 advanced                  | Per account                     |
+| Parameter hierarchy depth              | 15 levels                                          | Fixed                           |
+| Parameter versions                     | 100                                                | Oldest removed first            |
+| `GetParameters` names per call         | 10                                                 | Fixed                           |
+| `GetParametersByPath` results per call | 10                                                 | Paginate with `NextToken`       |
+| Parameter policies per parameter       | 10                                                 | Advanced tier only              |
+| Parameter Store default throughput     | 40 TPS                                             | Shared by the three get actions |
+| Lambda extension cache TTL             | 300 seconds default                                | Range 0 to 300                  |
+| Lambda extension port                  | 2773                                               | Configurable                    |
+| Lambda environment variables           | 4 KB total                                         | Hard limit                      |
+
+### [AWS Security Token Service (STS)](../theory/security/sts.md)
+
+| Item                                                | Value                    | Notes                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Minimum session duration                            | 900 seconds (15 minutes) | `AssumeRole*`, `GetSessionToken`, `GetFederationToken`. `AssumeRoot` and `GetScopedCredentials` allow shorter sessions                                                                                                                                                                       |
+| `AssumeRole*` default duration                      | 1 hour                   | Up to the role's maximum session duration                                                                                                                                                                                                                                                    |
+| Role maximum session duration                       | 1 to 12 hours            | Default 1 hour                                                                                                                                                                                                                                                                               |
+| Role chaining session                               | 1 hour maximum           | Cannot be raised                                                                                                                                                                                                                                                                             |
+| `GetSessionToken`, `GetFederationToken` (IAM user)  | 15 minutes to 36 hours   | Default 12 hours                                                                                                                                                                                                                                                                             |
+| `GetSessionToken`, `GetFederationToken` (root user) | 1 hour maximum           | Not recommended                                                                                                                                                                                                                                                                              |
+| Session tags                                        | 50                       | Key 128, value 256 characters                                                                                                                                                                                                                                                                |
+| Session policy size                                 | 2,048 characters         | One inline policy plus up to 10 managed policy ARNs                                                                                                                                                                                                                                          |
+| Role session name                                   | 64 characters            |                                                                                                                                                                                                                                                                                              |
+| External ID                                         | 2 to 1,224 characters    |                                                                                                                                                                                                                                                                                              |
+| Request rate                                        | 600 requests per second  | Per account per Region, shared by `AssumeRole`, `GetCallerIdentity`, `GetSessionToken`, `GetFederationToken`, `DecodeAuthorizationMessage`, `GetAccessKeyInfo`. `GetScopedCredentials` and `GetWebIdentityToken` have their own 200 per second. Calls by AWS service principals do not count |
+
+### [AWS Certificate Manager and AWS Private CA](../theory/security/acm-private-ca.md)
+
+| Item                              | Value                                                | Notes                                                               |
+| --------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
+| Public certificate validity       | 198 days                                             | Was 395 days (13 months)                                            |
+| Renewal start                     | 45 days before expiry                                | 60 days for private certificates and for older 395-day certificates |
+| Email validation link             | 72 hours                                             |                                                                     |
+| ACM certificates per Region       | 2,500                                                | Adjustable                                                          |
+| Domain names per certificate      | 10                                                   | Adjustable to 100                                                   |
+| Private CA price                  | $400 per month general-purpose, $50 short-lived mode | Plus a fee per certificate                                          |
+| Short-lived certificate validity  | 7 days maximum                                       |                                                                     |
+| EC2 Instance Connect key lifetime | 60 seconds                                           |                                                                     |
+
+### [AWS WAF and sensitive data protection](../theory/security/waf.md)
+
+| Item                                                                           | Value                         | Notes                                                                 |
+| ------------------------------------------------------------------------------ | ----------------------------- | --------------------------------------------------------------------- |
+| Rate-based rule minimum limit                                                  | 10 requests                   | Was 100 in older material                                             |
+| Rate-based evaluation window                                                   | 60, 120, 300, or 600 seconds  | Default 300                                                           |
+| Rate-based rules per web ACL                                                   | 10                            |                                                                       |
+| WCUs per web ACL                                                               | 1,500 included, 5,000 maximum | Extra fee above 1,500. From 2027-02-01, 2,500 included and no WCU fee |
+| Body inspection, ALB and AppSync                                               | First 8 KB                    | Default. Fixed for AppSync, configurable up to 64 KB for ALB          |
+| Body inspection, CloudFront, API Gateway, Cognito, App Runner, Verified Access | First 16 KB                   | Configurable up to 64 KB                                              |
+| Web ACLs per resource                                                          | 1                             |                                                                       |
+| Block response                                                                 | HTTP 403                      | Customizable                                                          |
+| CloudWatch Logs data protection policy size                                    | 30,720 characters             | One policy per log group                                              |
+
+## Developer tools and management
+
+### [AWS CloudFormation](../theory/developer-tools/cloudformation.md)
+
+| Item                                       | Value                            | Notes                                                      |
+| ------------------------------------------ | -------------------------------- | ---------------------------------------------------------- |
+| Resources per template                     | 500                              | Split with nested stacks                                   |
+| Parameters per template                    | 200                              |                                                            |
+| Mappings per template                      | 200                              |                                                            |
+| Outputs per template                       | 200                              |                                                            |
+| Dynamic references per template            | 60                               |                                                            |
+| Template body in an API request            | 51,200 bytes                     | Larger templates must be in S3                             |
+| Template file in S3                        | 1 MB                             |                                                            |
+| Parameter value size                       | 4,096 bytes                      |                                                            |
+| Custom resource response                   | 4,096 bytes                      |                                                            |
+| `cfn-signal` data                          | 4,096 bytes                      |                                                            |
+| Custom resource timeout (`ServiceTimeout`) | 1 to 3,600 seconds               | Default 3,600 seconds (1 hour)                             |
+| `CreationPolicy` timeout                   | Default `PT5M`, maximum 12 hours | ISO 8601 duration                                          |
+| `cfn-hup` check interval                   | 15 minutes                       | Default, set in `cfn-hup.conf`                             |
+| Rollback triggers                          | 5 alarms                         | Monitoring time 0 to 180 minutes                           |
+| Stack name length                          | 128 characters                   |                                                            |
+| Stacks per account per Region              | 300,000                          | Current documented quota. Older material says 200 or 2,000 |
+
+### [AWS CodeDeploy](../theory/developer-tools/codedeploy.md)
+
+| Item                                                                 | Value                         | Notes                                    |
+| -------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| Lifecycle event script timeout                                       | 3,600 seconds (1 hour)        | Default and maximum, per lifecycle event |
+| Lambda or ECS hook function response                                 | 1 hour                        | Deployment fails with no response        |
+| Time until a deployment fails when a lifecycle event does not start  | 5 minutes                     | Typical cause: agent not running         |
+| Concurrent deployments per deployment group                          | 1                             | Not adjustable                           |
+| Deployment groups per ECS service                                    | 1                             | Not adjustable                           |
+| EC2 in-place deployment maximum run time                             | 12 hours                      | Not adjustable                           |
+| EC2 blue/green deployment maximum run time                           | 109 hours                     | Not adjustable                           |
+| Lambda deployment maximum run time                                   | 50 hours                      | Not adjustable                           |
+| Time between first and last Lambda traffic shift                     | 2,880 minutes (48 hours)      | Canary or linear                         |
+| Maximum traffic in one Lambda increment                              | 99 percent                    | Not adjustable                           |
+| Wait before traffic shifts to replacement instances (EC2 blue/green) | 48 hours                      | Maximum                                  |
+| Wait before original instances terminate (EC2 blue/green)            | 48 hours                      | Maximum                                  |
+| Alarms per deployment group                                          | 50                            | Adjustable                               |
+| Triggers per deployment group                                        | 10                            | Adjustable                               |
+| Auto Scaling groups per deployment group                             | 10                            | Adjustable                               |
+| Custom deployment configurations per account                         | 50                            | Not adjustable                           |
+| Instances per deployment                                             | 1,000 (2,000 in some Regions) | Adjustable                               |
+
+### [AWS Serverless Application Model (AWS SAM)](../theory/developer-tools/sam.md)
+
+| Item                                     | Value                             | Notes                                               |
+| ---------------------------------------- | --------------------------------- | --------------------------------------------------- |
+| Transform value                          | `AWS::Serverless-2016-10-31`      | Exact string, required                              |
+| Required sections                        | `Transform`, `Resources`          |                                                     |
+| `sam local start-api` default address    | `http://127.0.0.1:3000`           |                                                     |
+| `sam local start-lambda` default address | `http://127.0.0.1:3001`           |                                                     |
+| `samconfig.toml` version key             | `version = 0.1`                   |                                                     |
+| Canary first step                        | 10 percent                        | Wait 5, 10, 15, or 30 minutes                       |
+| Linear step                              | 10 percent                        | Every 1, 2, 3, or 10 minutes                        |
+| `SimpleTable` default key                | `id`, type `String`               | `PAY_PER_REQUEST` by default                        |
+| CloudFormation quotas                    | Apply to the transformed template | 500 resources per template, counted after expansion |
+
+### [AWS AppConfig](../theory/developer-tools/appconfig.md)
+
+| Item                                   | Value            | Notes                      |
+| -------------------------------------- | ---------------- | -------------------------- |
+| Hosted configuration size              | 2,048 KB default | Adjustable, up to 4,000 KB |
+| Validators per configuration profile   | 2                | Hard limit                 |
+| Configuration token validity           | 24 hours         | Then `BadRequestException` |
+| Agent default poll interval            | 45 seconds       | Configurable               |
+| Agent default port                     | 2772             | Configurable               |
+| Applications per Region                | 100              | Adjustable                 |
+| Environments per application           | 20               | Adjustable                 |
+| Configuration profiles per application | 100              | Adjustable                 |
+| Deployment strategies per Region       | 20               | Adjustable                 |
+
+### [AWS CLI and SDKs](../theory/developer-tools/cli-sdk.md)
+
+| Item                                           | Value               | Notes                                                                           |
+| ---------------------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
+| Default total attempts, `standard` mode        | 3                   | 1 call plus 2 retries                                                           |
+| Default total attempts, `legacy` mode (CLI v1) | 5                   | DynamoDB: 10                                                                    |
+| Maximum backoff per retry                      | 20 seconds          | `standard` mode                                                                 |
+| SigV4 request time window                      | 5 minutes           | Request must arrive within 5 minutes of its timestamp in most cases             |
+| Presigned URL maximum lifetime                 | 7 days              | SigV4 with IAM user credentials. Shorter when signed with temporary credentials |
+| IMDSv2 session token TTL                       | 1 second to 6 hours | 21,600 seconds maximum                                                          |
+| IMDSv2 `PUT` response hop limit                | 1                   | Default. Use 2 for containers                                                   |
+| `aws login` credential refresh                 | Up to 12 hours      | CLI 2.32.0 or later                                                             |
+| SDK for JavaScript v3 `maxSockets`             | 50                  | Default per origin in Node.js                                                   |
+| Boto3 `max_pool_connections`                   | 10                  | Default connection pool size                                                    |
+| CloudShell persistent storage                  | 1 GB per Region     | Deleted 120 days after the last session in that Region                          |
+| CloudShell inactivity timeout                  | 20 to 30 minutes    | Sessions also end after about 12 hours                                          |
+| CloudShell concurrent shells                   | 10 per Region       | Adjustable                                                                      |
+
+### [AWS Cloud Development Kit (AWS CDK)](../theory/developer-tools/cdk.md)
+
+| Item                        | Value                              | Notes                                                         |
+| --------------------------- | ---------------------------------- | ------------------------------------------------------------- |
+| Resources per stack         | 500                                | CloudFormation quota. Split into more stacks or nested stacks |
+| Bootstrap stack name        | `CDKToolkit`                       | Default                                                       |
+| Bootstrap version parameter | `/cdk-bootstrap/hnb659fds/version` | `hnb659fds` is the default qualifier                          |
+| Cloud assembly directory    | `cdk.out`                          | Default                                                       |
+| Supported languages         | 6                                  | TypeScript, JavaScript, Python, Java, C#, Go                  |
+| CDK v1 end of life          | 2023-06-01                         | Use v2                                                        |
+
+### [AWS CodeBuild](../theory/developer-tools/codebuild.md)
+
+| Item                                     | Value                         | Notes                                                                    |
+| ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------ |
+| Build timeout                            | 5 to 2,160 minutes (36 hours) | Default 60 minutes                                                       |
+| Queued timeout                           | 5 to 480 minutes (8 hours)    | Build stops if it is still queued                                        |
+| Lambda compute maximum run time          | 15 minutes                    | Hard limit for Lambda container compute. Lambda MicroVM compute: 8 hours |
+| Build history retention                  | 1 year                        | Hard limit                                                               |
+| Test report retention                    | 30 days                       | Export to S3 to keep longer                                              |
+| Test cases per report                    | 500                           | Default                                                                  |
+| Security groups in the VPC configuration | 5                             | Not adjustable                                                           |
+| Subnets in the VPC configuration         | 16                            | Not adjustable                                                           |
+| Build projects per Region                | 5,000                         | Adjustable                                                               |
+
+### [AWS CodePipeline](../theory/developer-tools/codepipeline.md)
+
+| Item                                                 | Value                                | Notes                                                              |
+| ---------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------ |
+| Stages per pipeline                                  | 2 to 50                              | Hard limit                                                         |
+| Actions per stage                                    | 1 to 50                              | Hard limit                                                         |
+| Actions per pipeline                                 | 1,000                                | Maximum                                                            |
+| Pipelines per Region per account                     | 1,000                                | Includes polling and event-based pipelines                         |
+| Manual approval timeout                              | 7 days default                       | Configurable per action from 5 minutes to 86,400 minutes (60 days) |
+| CodeBuild build action timeout                       | 36 hours                             | Test action: 8 hours                                               |
+| Lambda invoke action timeout                         | 24 hours                             | Fails if the function sends no status for 20 minutes               |
+| CloudFormation deploy action timeout                 | 3 days                               | Configurable                                                       |
+| CodeDeploy deploy action timeout                     | 5 days                               | Configurable                                                       |
+| Source artifact size                                 | 7 GB (S3), 1 GB (CodeCommit, GitHub) | 512 MB when deploying to Elastic Beanstalk                         |
+| CloudFormation action input artifact size            | 256 MB                               | Hard limit                                                         |
+| Pipeline-level variables                             | 50                                   | V2 only                                                            |
+| Triggers per pipeline                                | 50                                   | V2 only                                                            |
+| Concurrent executions in `QUEUED` or `PARALLEL` mode | 50                                   | Per pipeline                                                       |
+| Execution history retention                          | 12 months                            | Hard limit                                                         |
+
+### [AWS Amplify](../theory/developer-tools/amplify.md)
+
+| Item                    | Value | Notes                                       |
+| ----------------------- | ----- | ------------------------------------------- |
+| Branches per app        | 50    | Not adjustable. Pull request previews count |
+| Apps per Region         | 25    | Adjustable                                  |
+| Build artifact size     | 5 GB  | Not adjustable                              |
+| Manual deploy .zip size | 5 GB  | Not adjustable                              |
+| Concurrent jobs         | 5     | Adjustable                                  |
+| Domains per app         | 5     | Adjustable                                  |
+
+### [AWS CodeArtifact and AWS CodeCommit](../theory/developer-tools/codeartifact-codecommit.md)
+
+| Item                                        | Value            | Notes                  |
+| ------------------------------------------- | ---------------- | ---------------------- |
+| Authorization token lifetime                | 12 hours default | 15 minutes to 12 hours |
+| Direct upstream repositories per repository | 10               | Not adjustable         |
+| External connections per repository         | 1                | Hard limit             |
+| Repositories per domain                     | 1,000            | Adjustable             |
+
+### [AWS Systems Manager](../theory/developer-tools/systems-manager.md)
+
+| Item                                     | Value              | Notes                                |
+| ---------------------------------------- | ------------------ | ------------------------------------ |
+| Session Manager idle timeout             | 20 minutes default | Configurable from 1 to 60 minutes    |
+| Session Manager maximum session duration | None by default    | Configurable from 1 to 1,440 minutes |
+| Port for agent communication             | 443 outbound       | No inbound port needed               |
+
+## Observability
+
+### [Amazon CloudWatch](../theory/observability/cloudwatch.md)
+
+| Item                                | Value                               | Notes                                                      |
+| ----------------------------------- | ----------------------------------- | ---------------------------------------------------------- |
+| Dimensions per metric               | 30                                  | Hard limit                                                 |
+| Metric retention, period under 60 s | 3 hours                             | High-resolution data                                       |
+| Metric retention, 1-minute data     | 15 days                             | Then aggregated to 5 minutes                               |
+| Metric retention, 5-minute data     | 63 days                             | Then aggregated to 1 hour                                  |
+| Metric retention, 1-hour data       | 455 days (15 months)                | Maximum retention                                          |
+| `PutMetricData` request size        | 1 MB, 1,000 metrics                 | gzip allowed                                               |
+| `PutMetricData` rate                | 500 per second                      | Adjustable                                                 |
+| Metric timestamp window             | 2 weeks past, 2 hours future        | Applies to EMF too                                         |
+| EC2 basic and detailed monitoring   | 5 minutes and 1 minute              | Detailed is paid. A metric category can add 10-second CPU  |
+| High-resolution alarm period        | 10, 20, or 30 seconds               | Regular alarms use multiples of 60                         |
+| Actions per alarm state             | 5                                   | Per `AlarmActions`, `OKActions`, `InsufficientDataActions` |
+| Alarms in one composite rule        | 100                                 | Hard limit                                                 |
+| EMF metrics per log event           | 100                                 | 30 dimension keys per dimension set                        |
+| Log event size                      | 1 MB                                | Was 256 KB in older material                               |
+| `PutLogEvents` batch                | 1,048,576 bytes or 10,000 events    | 26 bytes overhead per event                                |
+| Log retention                       | 1 day to 3653 days, or never expire | Default is never expire                                    |
+| Metric filters per log group        | 100                                 | Hard limit                                                 |
+| Subscription filters per log group  | 5                                   | Was 2 in older material                                    |
+| Active export tasks                 | 1 per account                       | Data available after up to 12 hours                        |
+| Logs Insights query timeout         | 60 minutes                          | Results kept 7 days                                        |
+| Live Tail CLI session               | 3 hours                             | Sampled above 500 events per second                        |
+| Anomaly detection training data     | Up to 2 weeks                       | Model retrains over time                                   |
+
+### [AWS X-Ray](../theory/observability/x-ray.md)
+
+| Item                                | Value                                    | Notes                                        |
+| ----------------------------------- | ---------------------------------------- | -------------------------------------------- |
+| Daemon port                         | UDP 2000 (segments), TCP 2000 (sampling) | Default bind `127.0.0.1`                     |
+| Default sampling                    | 1 request per second, then 5 percent     | Reservoir plus rate                          |
+| Sampling rule priority              | 1 to 9999                                | Lowest number wins                           |
+| Custom sampling rules per Region    | 25                                       | Adjustable                                   |
+| Groups per account                  | 25                                       | Per Region, not adjustable                   |
+| Indexed annotations per trace       | 50                                       | Hard limit                                   |
+| Segment document size               | 64 KB                                    | Send subsegments separately to stay under it |
+| Trace document size                 | 100 KB to 500 KB                         | Dynamic upper limit                          |
+| Segments per second                 | 2,600                                    | Per Region, not adjustable                   |
+| Trace and service graph retention   | 30 days                                  | Not configurable                             |
+| Trace IDs per `BatchGetTraces` call | 5                                        | Hard limit                                   |
+| SDKs and daemon maintenance mode    | Since 2026-02-25                         | Security fixes only                          |
+
+### [AWS CloudTrail](../theory/observability/cloudtrail.md)
+
+| Item                | Value                      | Notes                                                                                                             |
+| ------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Event history       | 90 days                    | Management events only, per Region                                                                                |
+| Trails per Region   | 5                          | Hard limit. A multi-Region trail counts once in every Region                                                      |
+| S3 delivery time    | About 5 minutes on average | Not guaranteed. Insights events within about 30 minutes, the first ones up to 36 hours after you turn Insights on |
+| `LookupEvents` rate | 2 requests per second      | Per account, per Region. Up to 50 results per page                                                                |
+
+## Machine learning and AI
+
+### [AI security (task 2.3)](../theory/ai/ai-security.md)
+
+| Item                                               | Value                                                                                           | Notes                                                            |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Denied topics per guardrail                        | 30                                                                                              | Each definition up to 200 characters (Classic), 1,000 (Standard) |
+| Sample phrases per denied topic                    | 5                                                                                               | Up to 100 characters each                                        |
+| Content filter strengths                           | `NONE`, `LOW`, `MEDIUM`, `HIGH`                                                                 | Per category, per direction                                      |
+| Contextual grounding input sizes                   | 100,000 characters source (50,000 outside us-east-1 and us-west-2), 1,000 query, 5,000 response | Maximums                                                         |
+| Guardrail input tag suffix                         | 1 to 20 alphanumeric characters                                                                 | Use a random value per request                                   |
+| Guardrails per account                             | 100 per Region                                                                                  | Not adjustable                                                   |
+| Versions per guardrail                             | 20                                                                                              | Not adjustable                                                   |
+| Invocation log inline body                         | 100 KB                                                                                          | Larger bodies go to S3                                           |
+| CloudWatch Logs data protection policy size        | 30,720 characters                                                                               | One log-group-level policy per log group                         |
+| Custom data identifiers per data protection policy | 10                                                                                              | Each regex up to 200 characters                                  |
+| Custom words per guardrail word filter             | 10,000                                                                                          | Words or phrases of up to three words                            |
+| Regex patterns per sensitive information filter    | 30                                                                                              | Each pattern up to 500 characters                                |
+| Short-term Bedrock API key                         | Up to 12 hours                                                                                  | Region-bound                                                     |
+| Abuse detection retention for specific models      | Up to 30 days                                                                                   | Inside AWS, not shared with providers                            |
+| Minimum TLS version for Bedrock                    | 1.2                                                                                             | 1.3 recommended                                                  |
+
+### [AI-assisted development](../theory/ai/ai-assisted-development.md)
+
+| Item                                          | Value              | Notes                                                        |
+| --------------------------------------------- | ------------------ | ------------------------------------------------------------ |
+| CloudWatch investigation groups               | 1 per account      | Account-level configuration                                  |
+| Concurrent active investigations              | 2                  | Per investigation group                                      |
+| Enhanced investigations with AI analysis      | 150 per month      | Per account                                                  |
+| AWS DevOps Agent general availability         | 2026-03-31         | Preview started 2025-12-02. Renamed AWS Ops Agent 2026-12-02 |
+| Code Change Risk Analysis initial indexing    | About 1 to 2 hours | After connecting repositories. GA since 2026-12-02           |
+| Amazon Q Developer IDE plugins end of support | 2027-04-30         | New signups blocked since 2026-05-15                         |
+| Amazon CodeGuru Reviewer new associations     | Stopped 2025-11-07 | Existing associations still work                             |
+| Kiro hook command timeout                     | 60 seconds         | Default                                                      |
+| AWS assistant conversation retention          | 90 days            | Up to 80 saved conversations                                 |
+
+### [Amazon Bedrock](../theory/ai/bedrock.md)
+
+| Item                                      | Value                      | Notes                                                                                                    |
+| ----------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Model invocation logging inline body      | 100 KB                     | Larger bodies and binary data go to S3                                                                   |
+| Guardrails per account                    | 100 per Region             | Not adjustable                                                                                           |
+| Versions per guardrail                    | 20                         | Not adjustable                                                                                           |
+| `Retrieve` requests per second            | 20                         | Not adjustable. Managed Knowledge Bases: 100, adjustable                                                 |
+| `RetrieveAndGenerate` requests per second | 20                         | Not adjustable                                                                                           |
+| Short-term API key lifetime               | Up to 12 hours             | Or session length if shorter                                                                             |
+| Third-party model first-use subscription  | Up to 15 minutes           | Calls may succeed during setup. If a prerequisite is missing, later calls return `AccessDeniedException` |
+| Minimum records per batch job             | 100                        | Value listed for several models, model specific                                                          |
+| Prompt cache TTL                          | 5 minutes                  | Some models also support 1 hour                                                                          |
+| Provisioned Throughput commitment         | None, 1 month, or 6 months | Hourly billing                                                                                           |
+| Reserved tier term                        | 1 or 3 months              | Minimum 100,000 input and 10,000 output tokens per minute                                                |
+| `ModelNotReadyException` SDK retries      | Up to 5                    | Automatic in AWS SDKs                                                                                    |
+
+Tokens per minute (TPM) and requests per minute (RPM) quotas are per model and per Region. They are shared by `InvokeModel`, `Converse`, and the OpenAI-compatible APIs on `bedrock-runtime`. Traffic to `bedrock-mantle` counts against separate quotas. View and raise them in Service Quotas.
+
+### [Amazon Bedrock AgentCore](../theory/ai/bedrock-agentcore.md)
+
+| Item                         | Value                                             | Notes                                         |
+| ---------------------------- | ------------------------------------------------- | --------------------------------------------- |
+| `InvokeAgentRuntime` payload | 100 MB                                            | Request and response                          |
+| Synchronous request timeout  | 15 minutes                                        | Hard limit                                    |
+| Streaming maximum duration   | 60 minutes                                        | Response stream or WebSocket                  |
+| Session idle timeout         | 15 minutes                                        | Default, set with `idleRuntimeSessionTimeout` |
+| Session maximum lifetime     | 8 hours                                           | microVMs. Up to 14 days on Instances          |
+| Session ID length            | 33 characters minimum                             | Use a UUID plus a prefix                      |
+| Container image size         | 2 GB (V1), 10 GB (V2)                             | Compressed                                    |
+| Hardware per session         | 2 vCPU, 8 GB default                              | Up to 8 vCPU, 32 GB on V2                     |
+| Active sessions per account  | 5,000 in us-east-1 and us-west-2, 2,500 elsewhere | Adjustable                                    |
+| Data plane request rate      | 1,000 TPS per account                             | Shared across data plane APIs, adjustable     |
+| Gateway tool call payload    | 6 MB                                              | Adjustable                                    |
+| Gateway tool-call rate       | 2,000 TPS per gateway and per account             | Adjustable. Was 200 before November 2026      |
+| HTTP protocol port           | 8080                                              | MCP 8000, A2A 9000                            |
+
+### [Kiro and Amazon Q Developer](../theory/ai/kiro-amazon-q-developer.md)
+
+| Item                                          | Value           | Notes                                                     |
+| --------------------------------------------- | --------------- | --------------------------------------------------------- |
+| Kiro general availability                     | 2025-11-17      | Preview started July 2025                                 |
+| Amazon Q Developer new signups blocked        | 2026-05-15      | Existing Pro subscriptions can still add users            |
+| Amazon Q Developer IDE plugins end of support | 2027-04-30      | Includes paid subscriptions and code transformation       |
+| Kiro Free credits                             | 50 per month    | No add-on credits                                         |
+| Kiro Pro credits                              | 1,000 per month | Add-on credits available                                  |
+| Hook command timeout                          | 60 seconds      | Default, `0` disables                                     |
+| Spec files                                    | 3               | `requirements.md` or `bugfix.md`, `design.md`, `tasks.md` |
+| Steering inclusion modes                      | 4               | `always`, `fileMatch`, `manual`, `auto`                   |
+| Permission modes                              | 3               | Supervised, Accept file changes, Approve for me           |
+| AWS assistant conversation retention          | 90 days         | Up to 80 saved conversations                              |
+
+### [Amazon Quick (AWS Quick)](../theory/ai/amazon-quick.md)
+
+| Item                            | Value             | Notes                         |
+| ------------------------------- | ----------------- | ----------------------------- |
+| Free trial at console sign-up   | 30 days, 25 users | Then paid subscription        |
+| MCP transport                   | Remote only       | No `stdio` except desktop app |
+| OAuth PKCE method               | S256              | For MCP connectors            |
+| MCP operation timeout           | 5 minutes         | Fixed. Fails with HTTP 424    |
+| Tools per MCP server connection | 100               | Only the first 100 register   |
+| API and IAM prefix              | `quicksight`      | Unchanged by the renames      |
+
+The exam guide gives no numbers for this service. No Quick quota is likely to decide a developer-level answer.
