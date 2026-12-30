@@ -6,6 +6,8 @@ The kit is built with [`study-rig`](https://github.com/ailequal/study-rig), a te
 
 **This kit is not affiliated with Amazon Web Services (AWS), and AWS does not sponsor or endorse it.** It is the work of one person, shared as it is.
 
+> **AI usage disclosure**: This codebase was written with LLM-based tools. It is reviewed and tested, but bugs and odd patterns are possible. Review before relying on it in production.
+
 ## What is in the kit
 
 | Part                                          | Size                                                                         |
